@@ -1,0 +1,45 @@
+{
+  "about": "What's new, shown once in the island after Bobi updates itself (src/whats-new/). Every Windows and Linux release adds its entry here, in the 14 languages: 1 to 4 items, a short title and one line each, an icon from scripts/test-whats-new.py. python3 scripts/test-whats-new.py checks it.",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "items": [
+        {
+          "icon": "paint",
+          "title": {
+            "en": "Meet Bobi",
+            "zh-Hans": "认识一下啵比",
+            "hi": "मिलिए Bobi से",
+            "es": "Te presentamos a Bobi",
+            "ar": "تعرّف على Bobi",
+            "fr": "Voici Bobi",
+            "bn": "পরিচিত হোন Bobi-র সাথে",
+            "pt-BR": "Conheça o Bobi",
+            "ru": "Знакомьтесь, Bobi",
+            "id": "Kenalan dengan Bobi",
+            "de": "Das ist Bobi",
+            "tr": "Bobi ile tanışın",
+            "ko": "Bobi를 소개합니다",
+            "ja": "Bobiです"
+          },
+          "detail": {
+            "en": "A round bubble at the top of your screen, watching your AI agents for you.",
+            "zh-Hans": "住在屏幕顶部的圆泡泡，替你盯着 AI 编程助手。",
+            "hi": "आपकी स्क्रीन के ऊपर एक गोल बुलबुला, जो आपके AI एजेंटों पर नज़र रखता है।",
+            "es": "Una burbuja redonda arriba de tu pantalla que vigila a tus agentes de IA.",
+            "ar": "فقاعة مستديرة أعلى شاشتك تراقب وكلاء الذكاء الاصطناعي لك.",
+            "fr": "Une bulle ronde en haut de ton écran, qui surveille tes agents IA.",
+            "bn": "স্ক্রিনের উপরে একটি গোল বুদবুদ, আপনার AI এজেন্টদের খেয়াল রাখে।",
+            "pt-BR": "Uma bolha redonda no topo da tela, de olho nos seus agentes de IA.",
+            "ru": "Круглый пузырь вверху экрана, который следит за вашими ИИ-агентами.",
+            "id": "Gelembung bulat di atas layar yang mengawasi agen AI-mu.",
+            "de": "Eine runde Blase oben am Bildschirm, die deine KI-Agenten im Blick behält.",
+            "tr": "Ekranın üstünde, yapay zekâ ajanlarını izleyen yuvarlak bir baloncuk.",
+            "ko": "화면 위쪽의 동그란 거품이 AI 에이전트를 지켜봐요.",
+            "ja": "画面の上の丸い泡が、AIエージェントを見守ります。"
+          }
+        }
+      ]
+    }
+  ]
+}

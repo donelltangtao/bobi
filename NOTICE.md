@@ -30,7 +30,7 @@ rights reserved — see Coucou's `LICENSE-ASSETS.md`). Bobi uses **none** of the
 
 Removed from Coucou:
 
-- The Android, Windows, Linux and iPhone apps, and the iCloud/APNs relay they used.
+- The Android and iPhone apps, and the iCloud/APNs relay they used.
 - Coucou Cloud (the paid service) and everything that talked to it.
 - Every link to the author's own services: his update feed, his relay, his website, his
   donation page, his GitHub app, the App Store review prompt, his personal project colours.
@@ -45,6 +45,17 @@ Added in Bobi:
 - Weather in the compact notch; unread counts of WeChat, DingTalk and other chat apps (from
   their Dock badges, never their messages).
 - Chinese wake words ("OK 啵比"), Simplified and Traditional Chinese for every new string.
+
+## Bobi for Windows
+
+`windows/` is Coucou for Windows (Tauri, MIT) renamed and redrawn as Bobi: the bubble character
+(`windows/src/bobi/appearance.ts`), the icons (`scripts/make-windows-icons.py`, from Bobi's Mac icon)
+and the Mac's sounds. Its update check points at this repository's `windows-v*` releases. The
+author's donation and Botan links are removed.
+
+The phone link in `windows/src-tauri/src/phone_link/` is © 2026 Rhytam Biswas, MIT
+([LICENSES/phone-link-MIT-Rhytam-Biswas.txt](LICENSES/phone-link-MIT-Rhytam-Biswas.txt)). There is no
+Bobi Android app, so its settings page is hidden and it stays off.
 
 ## Third-party material
 

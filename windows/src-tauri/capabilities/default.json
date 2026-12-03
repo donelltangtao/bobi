@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What Bobi's windows are allowed to do. Everything that touches the OS goes through Bobi's own commands.",
+  "windows": ["island", "settings", "bobi", "pill"],
+  "permissions": ["core:default", "autostart:default"]
+}
