@@ -1,0 +1,137 @@
+name: Bobi
+options:
+  bundleIdPrefix: app.bobi
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "27.0"
+  createIntermediateGroups: true
+
+# Mac only. Debug is signed with your own "Apple Development" certificate (the team is passed
+# on the command line by scripts/build.sh), so macOS keeps the permissions you grant across
+# builds. Release is signed with "Developer ID Application" for distribution.
+# FluidAudio (Apache-2.0): Parakeet speech-to-text and speaker diarization on the Mac's
+# Neural Engine, for Flow dictation and the Notetaker. Its models are downloaded from
+# Hugging Face only when the user clicks Download in Flow → Settings.
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio
+    exactVersion: 0.17.7
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Manual
+    OTHER_SWIFT_FLAGS: "-strict-concurrency=complete"
+    # Prevent Xcode from scanning Swift source and rewriting Localizable.xcstrings.
+    SWIFT_EMIT_LOC_STRINGS: NO
+    # Hardened runtime: microphone, Contacts, Apple Events, Calendars and Reminders need these.
+    CODE_SIGN_ENTITLEMENTS: Resources/Bobi.entitlements
+  configs:
+    Debug:
+      CODE_SIGNING_REQUIRED: YES
+      CODE_SIGNING_ALLOWED: YES
+      CODE_SIGN_IDENTITY: "Apple Development"
+    Release:
+      CODE_SIGNING_REQUIRED: YES
+      CODE_SIGNING_ALLOWED: YES
+      CODE_SIGN_IDENTITY: "Developer ID Application"
+      OTHER_CODE_SIGN_FLAGS: "--timestamp"
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+
+schemes:
+  Bobi:
+    build:
+      targets:
+        Bobi: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+
+targets:
+  Bobi:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+        type: group
+        excludes:
+          - "Phone/**"
+          - "Widgets/**"
+          - "NotificationContent/**"
+          - "NotificationService/**"
+      - path: Assets.xcassets
+        buildPhase: resources
+      - path: Resources/sounds
+        buildPhase: resources
+        type: folder
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      # What's new after an update, once in the notch (WhatsNewViews.swift; GitHub build)
+      - path: Resources/whats-new.json
+        buildPhase: resources
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleName: Bobi
+        CFBundleDisplayName: Bobi
+        CFBundleIdentifier: app.bobi.mac
+        CFBundleVersion: "1"
+        CFBundleShortVersionString: "0.1.0"
+        CFBundlePackageType: APPL
+        LSUIElement: YES
+        NSHighResolutionCapable: YES
+        NSSupportsAutomaticGraphicsSwitching: YES
+        NSAppleEventsUsageDescription: "Pour sauter au terminal, envoyer des mails et piloter Musique et Spotify."
+        NSMicrophoneUsageDescription: "Bobi uses the microphone when you dictate, and to note your calls when you ask it to."
+        NSAudioCaptureUsageDescription: "Bobi records what your Mac plays only while you note a call, to write down what the other people say."
+        NSBluetoothAlwaysUsageDescription: "Bobi uses Bluetooth to talk to Botan, the little screen next to your Mac, when you link it in Settings."
+        NSSpeechRecognitionUsageDescription: "Bobi turns your voice into the text of a chat message."
+        NSAccessibilityUsageDescription: "Pour lire le titre de la fenêtre active et l'attacher comme contexte."
+        NSCalendarsFullAccessUsageDescription: "Shows your next meetings in the notch and reminds you before they start. Your calendar never leaves this Mac."
+        NSCalendarsUsageDescription: "Shows your next meetings in the notch and reminds you before they start. Your calendar never leaves this Mac."
+        NSRemindersFullAccessUsageDescription: "Shows today's to-dos in the notch and adds the ones you type there to Reminders. Your reminders never leave this Mac."
+        NSRemindersUsageDescription: "Shows today's to-dos in the notch and adds the ones you type there to Reminders. Your reminders never leave this Mac."
+        NSContactsUsageDescription: "Bobi looks up an email address when you ask it, by voice, to prepare an email."
+        NSFocusStatusUsageDescription: "Bobi stays quiet about new WhatsApp messages while a Focus is on."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleLocalizations:
+          - en
+          - ar
+          - bn
+          - de
+          - es
+          - fr
+          - hi
+          - id
+          - ja
+          - ko
+          - pt-BR
+          - ru
+          - th
+          - tr
+          - zh-Hans
+          - zh-Hant
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.bobi.mac
+        PRODUCT_NAME: Bobi
+        INFOPLIST_FILE: Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+        ENABLE_SANDBOX: NO
+    dependencies:
+      - package: FluidAudio
+    postBuildScripts:
+      - name: "Write Git Hash to Info.plist"
+        script: |
+          HASH=$(git -C "${SRCROOT}/.." rev-parse --short HEAD 2>/dev/null || echo "unknown")
+          /usr/libexec/PlistBuddy -c "Set :BobiGitHash ${HASH}" "${TARGET_BUILD_DIR}/${INFOPLIST_PATH}" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Add :BobiGitHash string ${HASH}" "${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
+        showEnvVars: false

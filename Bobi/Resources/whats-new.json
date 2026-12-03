@@ -1,0 +1,166 @@
+{
+  "about": "What's new, shown once in the notch after Bobi updates itself (WhatsNew.swift). Every Mac release adds its entry here, in the 16 languages, before release.sh: 1 to 4 items, a short title and one line each, an icon from scripts/test-whats-new.py. python3 scripts/test-whats-new.py checks it.",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "items": [
+        {
+          "icon": "paint",
+          "title": {
+            "en": "Meet Bobi",
+            "fr": "Voici Bobi",
+            "es": "Te presentamos a Bobi",
+            "pt-BR": "Conheça o Bobi",
+            "ru": "Знакомьтесь, Bobi",
+            "zh-Hans": "认识一下啵比",
+            "hi": "मिलिए Bobi से",
+            "ar": "تعرّف على Bobi",
+            "bn": "পরিচিত হোন Bobi-র সাথে",
+            "id": "Kenalan dengan Bobi",
+            "de": "Das ist Bobi",
+            "tr": "Bobi ile tanışın",
+            "th": "มารู้จัก Bobi",
+            "zh-Hant": "認識一下啵比",
+            "ko": "Bobi를 소개합니다",
+            "ja": "Bobiです"
+          },
+          "detail": {
+            "en": "A round bubble in your notch. Pick its colour in Settings › Notch.",
+            "fr": "Une bulle ronde dans ton encoche. Choisis sa couleur dans Réglages › Encoche.",
+            "es": "Una burbuja redonda en tu notch. Elige su color en Ajustes › Notch.",
+            "pt-BR": "Uma bolha redonda no seu notch. Escolha a cor em Ajustes › Notch.",
+            "ru": "Круглый пузырь в вырезе экрана. Цвет — в Настройках › Вырез.",
+            "zh-Hans": "住在刘海里的圆泡泡，颜色可以在 设置 › 刘海 里选。",
+            "hi": "आपके नॉच में एक गोल बुलबुला। उसका रंग सेटिंग्स › नॉच में चुनें।",
+            "ar": "فقاعة مستديرة في النتوء. اختر لونها من الإعدادات › النتوء.",
+            "bn": "আপনার নচে একটি গোল বুদবুদ। রং বেছে নিন সেটিংস › নচ থেকে।",
+            "id": "Gelembung bulat di notch-mu. Pilih warnanya di Pengaturan › Notch.",
+            "de": "Eine runde Blase in deiner Notch. Die Farbe wählst du in Einstellungen › Notch.",
+            "tr": "Çentikte yaşayan yuvarlak bir baloncuk. Rengini Ayarlar › Çentik'ten seç.",
+            "th": "ฟองกลมๆ ในรอยบาก เลือกสีได้ที่ การตั้งค่า › รอยบาก",
+            "zh-Hant": "住在瀏海裡的圓泡泡，顏色可以在 設定 › 瀏海 裡選。",
+            "ko": "노치에 사는 동그란 거품. 색은 설정 › 노치에서 고르세요.",
+            "ja": "ノッチに住む丸い泡。色は 設定 › ノッチ で選べます。"
+          }
+        },
+        {
+          "icon": "checklist",
+          "title": {
+            "en": "Today, in one tap",
+            "fr": "Aujourd'hui, en un clic",
+            "es": "Hoy, con un toque",
+            "pt-BR": "Hoje, num toque",
+            "ru": "Сегодня — одним нажатием",
+            "zh-Hans": "今天，一眼看完",
+            "hi": "आज, एक टैप में",
+            "ar": "اليوم بلمسة واحدة",
+            "bn": "আজকের সব, এক ট্যাপে",
+            "id": "Hari ini, sekali ketuk",
+            "de": "Heute, mit einem Tipp",
+            "tr": "Bugün, tek dokunuşla",
+            "th": "วันนี้ในแตะเดียว",
+            "zh-Hant": "今天，一眼看完",
+            "ko": "오늘을 한 번에",
+            "ja": "今日をひと目で"
+          },
+          "detail": {
+            "en": "☀️ in the notch: the weather, today's meetings with Join, and your to-dos.",
+            "fr": "☀️ dans l'encoche : la météo, tes réunions avec Rejoindre, et tes tâches.",
+            "es": "☀️ en el notch: el tiempo, las reuniones de hoy con Unirse y tus tareas.",
+            "pt-BR": "☀️ no notch: o tempo, as reuniões de hoje com Entrar e suas tarefas.",
+            "ru": "☀️ в вырезе: погода, встречи с кнопкой «Войти» и ваши задачи.",
+            "zh-Hans": "刘海里的 ☀️：天气动画、今天的会议（一键入会）和待办。",
+            "hi": "नॉच में ☀️: मौसम, आज की मीटिंग (Join के साथ) और आपके काम।",
+            "ar": "☀️ في النتوء: الطقس، واجتماعات اليوم مع زر الانضمام، ومهامك.",
+            "bn": "নচে ☀️: আবহাওয়া, আজকের মিটিং (Join সহ) আর আপনার কাজ।",
+            "id": "☀️ di notch: cuaca, rapat hari ini dengan Gabung, dan tugasmu.",
+            "de": "☀️ in der Notch: Wetter, heutige Meetings mit Beitreten und deine Aufgaben.",
+            "tr": "Çentikte ☀️: hava durumu, Katıl düğmeli bugünkü toplantılar ve yapılacaklar.",
+            "th": "☀️ ในรอยบาก: สภาพอากาศ ประชุมวันนี้พร้อมปุ่มเข้าร่วม และงานที่ต้องทำ",
+            "zh-Hant": "瀏海裡的 ☀️：天氣動畫、今天的會議（一鍵入會）和待辦。",
+            "ko": "노치의 ☀️: 날씨, 참여 버튼이 있는 오늘 회의, 할 일.",
+            "ja": "ノッチの ☀️：天気、参加ボタン付きの今日の会議、やること。"
+          }
+        },
+        {
+          "icon": "bell",
+          "title": {
+            "en": "Never late for a meeting",
+            "fr": "Plus jamais en retard",
+            "es": "Nunca tarde a una reunión",
+            "pt-BR": "Nunca atrasado",
+            "ru": "Не опоздаете на встречу",
+            "zh-Hans": "开会不迟到",
+            "hi": "मीटिंग में कभी देर नहीं",
+            "ar": "لن تتأخر عن اجتماع",
+            "bn": "মিটিংয়ে আর দেরি নয়",
+            "id": "Tak pernah telat rapat",
+            "de": "Nie mehr zu spät",
+            "tr": "Toplantıya geç kalmayın",
+            "th": "ไม่สายอีกต่อไป",
+            "zh-Hant": "開會不遲到",
+            "ko": "회의에 늦지 않게",
+            "ja": "会議に遅れない"
+          },
+          "detail": {
+            "en": "The notch opens 10 and 1 minutes before; the compact notch counts down.",
+            "fr": "L'encoche s'ouvre 10 et 1 minutes avant ; l'encoche réduite fait le compte à rebours.",
+            "es": "El notch se abre 10 y 1 minutos antes; el notch compacto hace la cuenta atrás.",
+            "pt-BR": "O notch abre 10 e 1 minuto antes; o notch compacto faz a contagem regressiva.",
+            "ru": "Вырез открывается за 10 и за 1 минуту; в свёрнутом виде идёт обратный отсчёт.",
+            "zh-Hans": "会前 10 分钟和 1 分钟自动展开刘海，收起时显示倒计时。",
+            "hi": "10 और 1 मिनट पहले नॉच खुलता है; छोटा नॉच उल्टी गिनती दिखाता है।",
+            "ar": "يُفتح النتوء قبل 10 دقائق ودقيقة واحدة، ويعدّ النتوء المصغّر الوقت المتبقي.",
+            "bn": "১০ ও ১ মিনিট আগে নচ খোলে; ছোট নচে কাউন্টডাউন চলে।",
+            "id": "Notch terbuka 10 dan 1 menit sebelumnya; notch ringkas menghitung mundur.",
+            "de": "Die Notch öffnet sich 10 und 1 Minute vorher; die kleine Notch zählt herunter.",
+            "tr": "Çentik 10 ve 1 dakika önce açılır; küçük çentik geri sayım gösterir.",
+            "th": "รอยบากเปิดก่อน 10 และ 1 นาที รอยบากเล็กนับถอยหลังให้",
+            "zh-Hant": "會前 10 分鐘和 1 分鐘自動展開瀏海，收起時顯示倒數。",
+            "ko": "10분, 1분 전에 노치가 열리고 작은 노치에 카운트다운이 표시돼요.",
+            "ja": "10分前と1分前にノッチが開き、小さいノッチでカウントダウン。"
+          }
+        },
+        {
+          "icon": "chat",
+          "title": {
+            "en": "Unread chats at a glance",
+            "fr": "Messages non lus d'un coup d'œil",
+            "es": "Chats sin leer de un vistazo",
+            "pt-BR": "Conversas não lidas",
+            "ru": "Непрочитанные чаты",
+            "zh-Hans": "聊天未读一目了然",
+            "hi": "अनपढ़े चैट एक नज़र में",
+            "ar": "الدردشات غير المقروءة",
+            "bn": "না-পড়া চ্যাট এক নজরে",
+            "id": "Obrolan belum dibaca",
+            "de": "Ungelesene Chats im Blick",
+            "tr": "Okunmamış sohbetler",
+            "th": "แชตที่ยังไม่อ่าน",
+            "zh-Hant": "聊天未讀一目了然",
+            "ko": "안 읽은 채팅 한눈에",
+            "ja": "未読チャットをひと目で"
+          },
+          "detail": {
+            "en": "WeChat, DingTalk and more: their unread counts in the notch, never your messages.",
+            "fr": "WeChat, DingTalk et d'autres : le nombre de non-lus dans l'encoche, jamais tes messages.",
+            "es": "WeChat, DingTalk y más: cuántos sin leer en el notch, nunca tus mensajes.",
+            "pt-BR": "WeChat, DingTalk e mais: quantas não lidas no notch, nunca suas mensagens.",
+            "ru": "WeChat, DingTalk и другие: число непрочитанных в вырезе, без текста сообщений.",
+            "zh-Hans": "微信、钉钉等的未读数显示在刘海里，从不读取消息内容。",
+            "hi": "WeChat, DingTalk आदि: नॉच में अनपढ़े संदेशों की गिनती, संदेश कभी नहीं।",
+            "ar": "WeChat وDingTalk وغيرهما: عدد غير المقروء في النتوء، دون رسائلك أبدًا.",
+            "bn": "WeChat, DingTalk ইত্যাদি: নচে না-পড়া সংখ্যা, বার্তা কখনও নয়।",
+            "id": "WeChat, DingTalk, dan lainnya: jumlah belum dibaca di notch, tanpa isi pesan.",
+            "de": "WeChat, DingTalk und mehr: die Zahl ungelesener Nachrichten, nie deren Inhalt.",
+            "tr": "WeChat, DingTalk ve diğerleri: çentikte okunmamış sayısı, mesajların asla.",
+            "th": "WeChat, DingTalk และอื่นๆ: จำนวนที่ยังไม่อ่านในรอยบาก ไม่อ่านข้อความของคุณ",
+            "zh-Hant": "微信、釘釘等的未讀數顯示在瀏海裡，從不讀取訊息內容。",
+            "ko": "위챗, 딩톡 등: 노치에 안 읽은 개수만, 메시지 내용은 절대 읽지 않아요.",
+            "ja": "WeChat、DingTalk など：ノッチに未読数だけ。メッセージは読みません。"
+          }
+        }
+      ]
+    }
+  ]
+}
