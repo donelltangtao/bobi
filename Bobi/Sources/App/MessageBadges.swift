@@ -22,6 +22,7 @@ final class MessageBadges: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var firstRead = true
     private var loggedTrust = false
+    private var lastSeen: [String] = []
 
     // MARK: Settings
 
@@ -117,8 +118,13 @@ final class MessageBadges: ObservableObject {
         let watched = Self.watched
         var fresh: [String: Int] = [:]
         let root = AXUIElementCreateApplication(dock.processIdentifier)
+        var seen: [String] = []   // every badged Dock icon, for the log
         for list in Self.children(of: root) {
             for item in Self.children(of: list) {
+                if let b = Self.string(item, "AXStatusLabel"), !b.isEmpty {
+                    let id = Self.url(item).flatMap { Bundle(url: $0)?.bundleIdentifier } ?? (Self.string(item, kAXTitleAttribute as String) ?? "?")
+                    seen.append("\(id)=\(b)")
+                }
                 guard let badge = Self.string(item, "AXStatusLabel"),
                       let n = MessageBadgeEngine.count(fromBadge: badge),
                       let url = Self.url(item),
@@ -127,6 +133,10 @@ final class MessageBadges: ObservableObject {
                       watched.contains(app.id) else { continue }
                 fresh[app.id, default: 0] += n
             }
+        }
+        if seen.sorted() != lastSeen {
+            lastSeen = seen.sorted()
+            appendAppLog("messages.log", "dock badges: " + (lastSeen.isEmpty ? "none" : lastSeen.joined(separator: " ")))
         }
         guard fresh != counts || firstRead else { return }
         appendAppLog("messages.log", "unread " + fresh.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " "))
