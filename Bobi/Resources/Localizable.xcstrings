@@ -173627,6 +173627,52 @@
           }
         }
       }
+    },
+    "speech.shared.dictation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation and call notes use this same language and model."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写和通话笔记共用这里的语言和模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫和通話筆記共用這裡的語言和模型。"
+          }
+        }
+      }
+    },
+    "speech.shared.notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same as Dictation: changing it here changes it there too. The engines, download source and models folder are under Dictation → Advanced."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与听写共用：在这里改，听写也会跟着改。手动选模型、下载源和存放位置在「听写 → 进阶」里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與聽寫共用：在這裡改，聽寫也會跟著改。手動選模型、下載來源和存放位置在「聽寫 → 進階」裡。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -147,6 +147,10 @@ struct HubSettingsPage: View {
             }
 
             if part == .notetaker {
+            HubLabel(String(localized: "hub.settings.recognition"))
+            HubCard {
+                HubRecognitionSettings(language: $language, forNotes: true)
+            }
             HubLabel(String(localized: "hub.page.notes"))
                 .settingsHeading("flow.summary")
             HubCard {
@@ -429,6 +433,8 @@ struct HubKeyCap: View {
 /// others) and offers its download; then, under Advanced, the engines and where models come from.
 struct HubRecognitionSettings: View {
     @Binding var language: String
+    /// On the Notetaker's page: the same language, the model the notes use, no Advanced.
+    var forNotes = false
     @ObservedObject private var store = FlowStore.shared
     @ObservedObject private var parakeet = Parakeet.shared
     @ObservedObject private var paraformer = Paraformer.shared
@@ -445,14 +451,28 @@ struct HubRecognitionSettings: View {
             .labelsHidden()
             .fixedSize()
         }
+        .alert(offerTitle, isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil } })) {
+            Button(String(localized: "speech.download.now")) {
+                if let offer { download(offer) }
+                offer = nil
+            }
+            Button(String(localized: "speech.download.later"), role: .cancel) { offer = nil }
+        } message: {
+            Text("speech.download.message")
+        }
         HubDivider()
         modelRow
-        if store.engine != .apple && !store.engine.isReady {
+        if !forNotes && store.engine != .apple && !store.engine.isReady {
             Text("hub.engine.fallback")
                 .font(.system(size: 12))
                 .foregroundColor(HubTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        Text(forNotes ? "speech.shared.notes" : "speech.shared.dictation")
+            .font(.system(size: 12))
+            .foregroundColor(HubTheme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if !forNotes {
         HubDivider()
         DisclosureGroup(isExpanded: $advanced) {
             VStack(alignment: .leading, spacing: 14) {
@@ -467,20 +487,12 @@ struct HubRecognitionSettings: View {
                 .contentShape(Rectangle())
                 .onTapGesture { withAnimation { advanced.toggle() } }
         }
-        .alert(offerTitle, isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil } })) {
-            Button(String(localized: "speech.download.now")) {
-                if let offer { download(offer) }
-                offer = nil
-            }
-            Button(String(localized: "speech.download.later"), role: .cancel) { offer = nil }
-        } message: {
-            Text("speech.download.message")
         }
     }
 
     /// The model the language takes, and its state.
     @ViewBuilder private var modelRow: some View {
-        switch store.engine {
+        switch forNotes ? NoteTaker.speechModel : store.engine {
         case .paraformer:
             HubRow(title: String(localized: "hub.engine.paraformer"),
                    detail: String(localized: "speech.model.paraformer")) {
