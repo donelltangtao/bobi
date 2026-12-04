@@ -36,8 +36,14 @@ enum SpokenCommand: Equatable, Sendable {
     /// The command in `text`, or nil when it is dictation.
     static func parse(_ text: String) -> SpokenCommand? {
         var rest = Substring(text.trimmingCharacters(in: separators))
-        guard let name = names.first(where: { rest.lowercased().hasPrefix($0) }) else { return nil }
-        rest = rest.dropFirst(name.count)
+        if let name = names.first(where: { rest.lowercased().hasPrefix($0) }) {
+            rest = rest.dropFirst(name.count)
+        } else if soundsLikeBobi(String(rest.prefix(2))) {
+            // The recognizer wrote the name with other characters (握笔, 播笔…): it sounds the same.
+            rest = rest.dropFirst(2)
+        } else {
+            return nil
+        }
         rest = trimmed(rest)
         var dropped = true
         while dropped {
@@ -69,6 +75,17 @@ enum SpokenCommand: Equatable, Sendable {
         let body = rest.trimmingCharacters(in: separators)
         guard !body.isEmpty else { return nil }
         return .addTodo(body)
+    }
+
+    /// Two Chinese characters read "bo bi", "wo bi", "bao bi", "po bi"… (tones ignored).
+    static func soundsLikeBobi(_ two: String) -> Bool {
+        guard two.count == 2, two.unicodeScalars.allSatisfy({ (0x4E00...0x9FFF).contains($0.value) }),
+              let latin = two.applyingTransform(.mandarinToLatin, reverse: false)?
+                .applyingTransform(.stripDiacritics, reverse: false)?.lowercased() else { return false }
+        let syllables = latin.split(separator: " ").map(String.init)
+        guard syllables.count == 2 else { return false }
+        return ["bo", "po", "wo", "bao", "bu", "mo", "bou"].contains(syllables[0])
+            && ["bi", "pi", "bie", "bin"].contains(syllables[1])
     }
 
     private static func trimmed(_ s: Substring) -> Substring {

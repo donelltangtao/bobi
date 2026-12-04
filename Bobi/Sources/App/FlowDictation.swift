@@ -123,6 +123,7 @@ final class FlowDictation: ObservableObject {
     private var logic = FlowKeyLogic()
     private var monitors: [Any] = []
     private var shortcutTap: FlowShortcutTap?
+    private var fnTap: FlowFnTap?
     private var current: Listen?
     private var startTask: Task<Void, Never>?
     private var tickTask: Task<Void, Never>?
@@ -188,7 +189,20 @@ final class FlowDictation: ObservableObject {
             return
         }
         installMonitors()
+        appendAppLog("flow.log", "key \(key.rawValue): \(monitors.count) monitors, accessibility \(trusted ? "allowed" : "not allowed"), keys heard by macOS: \(Self.canHearKeys() ? "yes" : "no")")
         if !trusted { waitForTrust() }
+    }
+
+    /// Whether macOS really lets Bobi hear the keys: a listen-only tap can only be made then.
+    /// After Bobi is replaced by a new build, Settings may still show it allowed (and
+    /// AXIsProcessTrusted say yes) while macOS sends it nothing until it is switched off and on.
+    static func canHearKeys() -> Bool {
+        let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue)
+        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
+                                          eventsOfInterest: mask, callback: { _, _, event, _ in Unmanaged.passUnretained(event) },
+                                          userInfo: nil) else { return false }
+        CFMachPortInvalidate(tap)
+        return true
     }
 
     func askForAccessibility() {
@@ -229,6 +243,17 @@ final class FlowDictation: ObservableObject {
             MainActor.assumeIsolated { self?.handle(type: info.0, keyCode: info.1, flags: info.2, characters: info.3) }
             return event
         }) { monitors.append(local) }
+        // fn: watched by a tap that hears it even when macOS uses 🌐 for itself.
+        if key == .fn {
+            let tap = FlowFnTap()
+            tap.onChange = { [weak self] down in
+                guard let self, !self.recordingShortcut else { return }
+                appendAppLog("flow.log", "key fn \(down ? "down" : "up") (tap)")
+                let now = ProcessInfo.processInfo.systemUptime
+                self.apply(down ? self.logic.keyDown(at: now) : self.logic.keyUp(at: now))
+            }
+            if tap.start() { fnTap = tap }
+        }
         // A custom shortcut: held and released like the key, its own key kept from the app in front.
         // Esc, ⌃⌘V and the other keys still come through the monitors above.
         if key == .custom, !shortcut.isEmpty {
@@ -251,6 +276,8 @@ final class FlowDictation: ObservableObject {
         monitors.removeAll()
         shortcutTap?.stop()
         shortcutTap = nil
+        fnTap?.stop()
+        fnTap = nil
     }
 
     /// Until macOS trusts Bobi, the global monitor gets nothing: check again every 2 s and
@@ -287,6 +314,9 @@ final class FlowDictation: ObservableObject {
         }
     }
 
+    /// Diagnostics while the fn key isn't heard: modifier key codes only, never what is typed.
+    static var logOtherModifiers = false
+
     private func handle(type: NSEvent.EventType, keyCode: UInt16, flags: NSEvent.ModifierFlags, characters: String?) {
         guard !recordingShortcut else { return }
         let now = ProcessInfo.processInfo.systemUptime
@@ -295,8 +325,12 @@ final class FlowDictation: ObservableObject {
             if keyCode == UInt16(kVK_Escape) { apply(logic.escape()) }
             else if logic.phase == .idle, Self.isPasteAgain(characters: characters, flags: flags) { pasteAgain() }
             else { apply(logic.otherKey()) }
-        case .flagsChanged where keyCode == key.keyCode:
+        case .flagsChanged where keyCode == key.keyCode && fnTap == nil:
+            appendAppLog("flow.log", "key \(key.rawValue) \(key.isDown(flags) ? "down" : "up")")
             apply(key.isDown(flags) ? logic.keyDown(at: now) : logic.keyUp(at: now))
+        case .flagsChanged where Self.logOtherModifiers:
+            // Which modifier key this keyboard sends (fn / 🌐 is 63 on most Macs).
+            appendAppLog("flow.log", "modifier key \(keyCode), flags \(flags.rawValue & 0xFFFF0000)")
         default:
             break
         }
@@ -393,6 +427,7 @@ final class FlowDictation: ObservableObject {
         Task { @MainActor [weak self] in self?.recheckTrust() }
         let engine = FlowStore.shared.engine
         let listen = Listen(model: engine != .apple && engine.isReady ? engine : nil)
+        appendAppLog("flow.log", "listen: \(engine.rawValue)\(engine.isReady ? "" : " (not downloaded: the Mac's recognizer)"), trusted \(trusted)")
         current = listen
         FlowPaste.wakeAccessibility(of: listen.app)
         bands.reset()
@@ -404,6 +439,7 @@ final class FlowDictation: ObservableObject {
         let bands = self.bands
         startTask = Task { @MainActor [weak self] in
             await listen.start(bands: bands)
+            appendAppLog("flow.log", "microphone \(listen.isRecording ? "open" : "did not open")")
             guard let self else { return }
             if listen.cancelled { listen.stop(); return }      // cancelled while the mic opened
             if !listen.isRecording, self.current === listen {
@@ -434,6 +470,8 @@ final class FlowDictation: ObservableObject {
             try? await Task.sleep(for: .milliseconds(Self.tailMilliseconds))
             guard !listen.cancelled else { return }
             let heard = await listen.finish().trimmingCharacters(in: .whitespacesAndNewlines)
+            // Lengths only: what was said never goes in the log.
+            appendAppLog("flow.log", "heard \(heard.count) characters\(SpokenCommand.parse(heard) != nil ? ", a to-do for Bobi" : "")")
             // The microphone is closed: the Mac's sound comes back, unless another listen has begun.
             if self?.current == nil || self?.current === listen { SystemMute.shared.release() }
             guard let self, !listen.cancelled else { return }
@@ -479,6 +517,7 @@ final class FlowDictation: ObservableObject {
             // A capture waiting on the island (⌘⇧S): the image goes in first, then the words.
             _ = await ScreenCapture.shared.pasteForDictation()
             let result = FlowPaste.insert(text)
+            appendAppLog("flow.log", "paste: \(result)")
             if latest { self.pill.rest() }
             switch result {
             case .pasted:

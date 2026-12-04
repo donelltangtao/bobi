@@ -315,3 +315,78 @@ final class FlowShortcutRecording: ObservableObject {
         keys.append(code)
     }
 }
+
+// MARK: - fn / 🌐, watched before macOS uses it
+
+/// The fn (🌐) key as the keyboard sends it. On some Macs the system keeps fn for itself (to
+/// switch the input source, show emoji…) and an NSEvent monitor never hears it; a listen-only
+/// tap at the HID level still does. Needs the Accessibility permission, like the monitors.
+@MainActor
+final class FlowFnTap {
+    /// true when fn goes down, false when it comes up.
+    var onChange: (@MainActor (Bool) -> Void)?
+    private var tap: CFMachPort?
+    private var source: CFRunLoopSource?
+    fileprivate var isDown = false
+
+    @discardableResult
+    func start() -> Bool {
+        guard tap == nil else { return true }
+        let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
+            | (1 << CGEventType.keyUp.rawValue)
+        guard let port = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .listenOnly,
+                                           eventsOfInterest: CGEventMask(mask), callback: flowFnTapCallback,
+                                           userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
+            appendAppLog("flow.log", "fn tap: not allowed")
+            return false
+        }
+        let loopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), loopSource, .commonModes)
+        CGEvent.tapEnable(tap: port, enable: true)
+        tap = port
+        source = loopSource
+        return true
+    }
+
+    func stop() {
+        if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }
+        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        tap = nil
+        source = nil
+        isDown = false
+    }
+
+    fileprivate func handle(_ type: CGEventType, code: UInt16, flags: UInt64) {
+        switch type {
+        case .tapDisabledByTimeout, .tapDisabledByUserInput:
+            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+        case .flagsChanged:
+            if FlowDictation.logOtherModifiers { appendAppLog("flow.log", "tap: modifier key \(code), flags \(flags & 0xFFFF0000)") }
+            // fn's own key (63), or the 🌐 key of newer keyboards (179); the flag says up or down.
+            guard code == 63 || code == 179 else { return }
+            let down = flags & CGEventFlags.maskSecondaryFn.rawValue != 0
+            guard down != isDown else { return }
+            isDown = down
+            onChange?(down)
+        case .keyDown where code == 179, .keyUp where code == 179:
+            // Some keyboards send the 🌐 key as a key of its own.
+            let down = type == .keyDown
+            guard down != isDown else { return }
+            isDown = down
+            onChange?(down)
+        default:
+            break
+        }
+    }
+}
+
+private func flowFnTapCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent,
+                               userInfo: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
+    if let userInfo {
+        let tap = Unmanaged<FlowFnTap>.fromOpaque(userInfo).takeUnretainedValue()
+        let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
+        let flags = event.flags.rawValue
+        MainActor.assumeIsolated { tap.handle(type, code: code, flags: flags) }
+    }
+    return Unmanaged.passUnretained(event)
+}

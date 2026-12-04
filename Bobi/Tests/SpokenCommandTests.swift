@@ -25,7 +25,12 @@ struct SpokenCommandTests {
         check("波比，帮我加个代办，明天下午三点给王总打电话。", "明天下午三点给王总打电话")
         check("沃比，半小时后提醒我喝水。", "半小时后喝水")
         check("啵比，明天早上记得带伞", "明天早上带伞")
+        check("握笔，记一下，买牛奶。", "买牛奶")
+        check("播笔，提醒我周五交报告", "周五交报告")
+        check("伯笔，加个待办，开会", "开会")
         // Dictation, not a command
+        check("握笔写字要端正", nil)
+        check("铅笔，记一下", nil)
         check("提醒我一下明天开会", nil)
         check("今天天气很好", nil)
         check("波比是谁？", nil)
