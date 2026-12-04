@@ -175,7 +175,7 @@ final class FlowDictation: ObservableObject {
     func start() {
         SystemMute.shared.restoreLeftover()   // a dictation cut short by a crash left the Mac muted
         refresh()
-        if isEnabled, FlowStore.shared.engine == .parakeet { Parakeet.shared.preload() }
+        if isEnabled { FlowStore.shared.engine.preload() }
     }
 
     func refresh() {
@@ -340,8 +340,9 @@ final class FlowDictation: ObservableObject {
         let startedAt = Date()
         var stoppedAt: Date?
 
-        init(useParakeet: Bool) {
-            parakeet = useParakeet ? ParakeetDictation() : nil
+        /// `model`: .parakeet or .paraformer when it is chosen and downloaded, else nil.
+        init(model: FlowEngine?) {
+            parakeet = model.map { ParakeetDictation(model: $0) }
         }
 
         var isRecording: Bool {
@@ -390,7 +391,8 @@ final class FlowDictation: ObservableObject {
     private func begin() {
         // After this key event is handled: a permission granted meanwhile reinstalls the monitors.
         Task { @MainActor [weak self] in self?.recheckTrust() }
-        let listen = Listen(useParakeet: FlowStore.shared.engine == .parakeet && Parakeet.shared.isReady)
+        let engine = FlowStore.shared.engine
+        let listen = Listen(model: engine != .apple && engine.isReady ? engine : nil)
         current = listen
         FlowPaste.wakeAccessibility(of: listen.app)
         bands.reset()

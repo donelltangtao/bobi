@@ -30,6 +30,7 @@
 		17E80575EE4D48391C84C9B1 /* ServiceDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CAD86FA701A7CE80D56097 /* ServiceDetail.swift */; };
 		1D62B699F6CB8B8FF2C2D91C /* VoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16E74F380FCF77B09AF36ABE /* VoiceSettings.swift */; };
 		220B55E725C95F874D99D1CF /* MailTriage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B19122F8FD83E981A64DB4ED /* MailTriage.swift */; };
+		23287E8547E67E6F842D8AD3 /* ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7970B89EBF23277AA3D9152F /* ModelStore.swift */; };
 		2506EB5CCB38C175277625E7 /* whats-new.json in Resources */ = {isa = PBXBuildFile; fileRef = B93D8AAAC8C6E94DE93E398D /* whats-new.json */; };
 		26AAA024F6C4E61602C579C3 /* CalendarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 968FD7D991EE8DBD36F67E15 /* CalendarViews.swift */; };
 		275A2DC0713768B2382F13F0 /* MemorySettingsLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BFE2D804883E1A622E74FA8 /* MemorySettingsLogic.swift */; };
@@ -141,6 +142,7 @@
 		A34ED775F3D0F19936E601AD /* NoteTaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5460577FC5F10BDA2B63676B /* NoteTaker.swift */; };
 		A3E555FA0C1BC8838C37595E /* WorkStreak.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43909E0C886EC72F4CC21D87 /* WorkStreak.swift */; };
 		A81C23CAEBA3FFBAC3D17232 /* PhoneAgents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3570ECB5DD3EA1BB81C53B3 /* PhoneAgents.swift */; };
+		A87C4E8B17E8C637A4D2699B /* ParaformerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A4BB0E03A2BB6B6E0B0F16 /* ParaformerEngine.swift */; };
 		AA5AF26D0B521344E13F4217 /* IntentParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6FC0AFFDF20BA355FF2E27 /* IntentParser.swift */; };
 		AB934F8A2CE7AC9944058C96 /* MailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923B6BA1DACBF143AB146DA0 /* MailViews.swift */; };
 		AD1EBFB7147899798989FE61 /* NowPlayingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A63B236533E741181FA546 /* NowPlayingViews.swift */; };
@@ -209,6 +211,7 @@
 		F2AAD04B04E5CC5C65A66FA6 /* FlowKeyLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC3731A56E136299657FEAB /* FlowKeyLogic.swift */; };
 		F2D70A43E3773155F2DD6385 /* GitHubActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DD8E294AE115319C89CCC30 /* GitHubActivity.swift */; };
 		F3AD3AAEE840E7E27C84685B /* FlowHubSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54C272FBF392DADAFDFCE237 /* FlowHubSettings.swift */; };
+		F43CA9EA161F596DF200C495 /* ParaformerText.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF4DE67589CCA02929D7A569 /* ParaformerText.swift */; };
 		F4C602FB283A160012355F5C /* SessionDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24E19B29492A2FFCF2E8C406 /* SessionDrop.swift */; };
 		F6018C1A491C18B47E20B850 /* ClaudeDesktopChatWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64CFA0F2CA2C620B3F1B27C1 /* ClaudeDesktopChatWatcher.swift */; };
 		F62D0C9B1EC204505B770CA6 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC9AF44638F93CFE067ABC8 /* ColorHex.swift */; };
@@ -331,6 +334,7 @@
 		779A0A9C4005DBD0C1703F7C /* GitHubPulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubPulse.swift; sourceTree = "<group>"; };
 		77F9815038D46359F538F635 /* FileDropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDropView.swift; sourceTree = "<group>"; };
 		78D0019D0D862B5A0CAD4498 /* WhatsNewViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewViews.swift; sourceTree = "<group>"; };
+		7970B89EBF23277AA3D9152F /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
 		7B4351F46A721E540058B3E3 /* CalendarEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarEngine.swift; sourceTree = "<group>"; };
 		7B81A7F9A22FF0A4FE921E7B /* DesktopBobiLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopBobiLogic.swift; sourceTree = "<group>"; };
 		7C3F50A5DEB56DB0CA7E6C98 /* WhatsAppGOWAInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppGOWAInstaller.swift; sourceTree = "<group>"; };
@@ -419,6 +423,7 @@
 		DD4DC97AD8EBA716F90A6B7E /* AnalyzerDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyzerDictation.swift; sourceTree = "<group>"; };
 		DFB0D27202DC13B474E72989 /* BotEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotEngine.swift; sourceTree = "<group>"; };
 		DFCA2E47CFAD997C2A9F610A /* PillColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillColors.swift; sourceTree = "<group>"; };
+		E1A4BB0E03A2BB6B6E0B0F16 /* ParaformerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParaformerEngine.swift; sourceTree = "<group>"; };
 		E3570ECB5DD3EA1BB81C53B3 /* PhoneAgents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAgents.swift; sourceTree = "<group>"; };
 		E4B0F78FCD82899DA589C668 /* WeatherScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherScene.swift; sourceTree = "<group>"; };
 		E5FE0DA8EF7401F80C61272F /* RecapStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapStore.swift; sourceTree = "<group>"; };
@@ -433,6 +438,7 @@
 		FB789228E24BC220F57DB9ED /* FlowHubHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowHubHome.swift; sourceTree = "<group>"; };
 		FB87FB72AC13997A688F9F68 /* FlowShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowShortcut.swift; sourceTree = "<group>"; };
 		FD3D9DE9F97189B222E9CF9A /* WhatsAppGateway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppGateway.swift; sourceTree = "<group>"; };
+		FF4DE67589CCA02929D7A569 /* ParaformerText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParaformerText.swift; sourceTree = "<group>"; };
 		FFC1D4021910FD755E8A67F6 /* IslandScreenGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandScreenGeometry.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -651,6 +657,7 @@
 				8BFE2D804883E1A622E74FA8 /* MemorySettingsLogic.swift */,
 				2912BBC58F667712E1271F40 /* MessageBadgeEngine.swift */,
 				287C55868A67E4CA3B34ED51 /* MessageBadges.swift */,
+				7970B89EBF23277AA3D9152F /* ModelStore.swift */,
 				AE97305B0FE734979DB1F980 /* MusicController.swift */,
 				A1B09E1A9A91028C4F94839A /* N8nPoller.swift */,
 				76F39E4E9ECF2CB280691393 /* NoteAudio.swift */,
@@ -664,6 +671,8 @@
 				F5E0D860D16DCF6330FAC7D0 /* OnboardingFeatures.swift */,
 				BD99F2CEBF5EB2EA2E225883 /* OnboardingMockups.swift */,
 				D833E293151E41EE31E22F6B /* OnboardingView.swift */,
+				E1A4BB0E03A2BB6B6E0B0F16 /* ParaformerEngine.swift */,
+				FF4DE67589CCA02929D7A569 /* ParaformerText.swift */,
 				1D11BDC2923CF37FDF3A35F2 /* ParakeetEngine.swift */,
 				7DC8A2E388BD8B62E9D3FB86 /* PillSessionRegistry.swift */,
 				68AF2D60CC412CD179D91897 /* PortfolioController.swift */,
@@ -934,6 +943,7 @@
 				275A2DC0713768B2382F13F0 /* MemorySettingsLogic.swift in Sources */,
 				C7AB858BC5F8283F1352E766 /* MessageBadgeEngine.swift in Sources */,
 				2BDF48A8D6D86363FB10A4F3 /* MessageBadges.swift in Sources */,
+				23287E8547E67E6F842D8AD3 /* ModelStore.swift in Sources */,
 				087D1707D628C25D0AEFAB99 /* MusicController.swift in Sources */,
 				4C0425EE1847E9D0E06C593C /* N8nPoller.swift in Sources */,
 				7DAE57A42396655F58B39869 /* NoteAudio.swift in Sources */,
@@ -947,6 +957,8 @@
 				0215A276833D439D58834BB1 /* OnboardingFeatures.swift in Sources */,
 				39E3034FA63C5D7EBAF5449D /* OnboardingMockups.swift in Sources */,
 				BF96BC3A34E9293CC381F8ED /* OnboardingView.swift in Sources */,
+				A87C4E8B17E8C637A4D2699B /* ParaformerEngine.swift in Sources */,
+				F43CA9EA161F596DF200C495 /* ParaformerText.swift in Sources */,
 				72BC3BDBF628B6BCF04AAA3B /* ParakeetEngine.swift in Sources */,
 				A81C23CAEBA3FFBAC3D17232 /* PhoneAgents.swift in Sources */,
 				527A887B5E4111A9765A928D /* PhoneBobis.swift in Sources */,
@@ -1230,8 +1242,13 @@
 			repositoryURL = "https://github.com/FluidInference/FluidAudio";
 			requirement = {
 				kind = exactVersion;
-				version = 0.17.7;
+				version = 0.18.5;
 			};
+			traits = (
+				NemoTextProcessing,
+				TTS,
+				Diarizer,
+			);
 		};
 /* End XCRemoteSwiftPackageReference section */
 

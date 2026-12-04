@@ -62,6 +62,7 @@ Bobi Android app, so its settings page is hidden and it stays off.
 | What | Where | Licence |
 |---|---|---|
 | FluidAudio (speech-to-text on the Neural Engine) | Swift package | Apache-2.0 |
+| Speech models: NVIDIA Parakeet, the speaker diarizer, Alibaba FunASR's Paraformer-large (zh) in FluidInference's CoreML conversion | not in the repo or the app: downloaded at run time, when the user clicks Download, from Hugging Face, the hf-mirror.com mirror or an address the user sets | their own licences, on each model's page: Parakeet CC BY 4.0; Paraformer from FunASR (github.com/modelscope/FunASR, upstream model `iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch`), whose model licence asks that the source and authors be credited — this line does that |
 | Brand logos in the room (Stripe, GitHub, Vercel, n8n, Cal.com) | `Bobi/Assets.xcassets/Room/RoomLogo*` | Simple Icons, CC0 1.0 |
 | Weather data | fetched at run time from api.open-meteo.com | Open-Meteo, data under CC BY 4.0 — "Weather data by Open-Meteo.com". The free API is for non-commercial use; a commercial Bobi needs an Open-Meteo subscription or another source |
 | `bobi-brain` dependencies (better-sqlite3, commander, the MCP SDK…) | `brain/package.json` | Their own licences, see `brain/node_modules/*/LICENSE` after `npm install` |

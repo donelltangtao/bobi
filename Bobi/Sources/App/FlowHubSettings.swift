@@ -424,19 +424,29 @@ struct HubKeyCap: View {
     }
 }
 
-/// How the voice becomes text: Parakeet on the Mac (once downloaded) or the Mac's recognizer.
+/// How the voice becomes text: Bobi's own models (Paraformer for Chinese, Parakeet for European
+/// languages) once downloaded, or the Mac's recognizer; then where the models come from and live.
 struct HubRecognitionSettings: View {
     @Binding var language: String
     @ObservedObject private var store = FlowStore.shared
     @ObservedObject private var parakeet = Parakeet.shared
+    @ObservedObject private var paraformer = Paraformer.shared
 
     var body: some View {
+        HubEngineRow(selected: store.engine == .paraformer,
+                     title: String(localized: "hub.engine.paraformer"),
+                     detail: String(localized: "hub.engine.paraformer-detail")) {
+            store.engine = .paraformer
+        } trailing: {
+            HubModelStatus(state: paraformer.state, download: paraformer.download, remove: paraformer.remove)
+        }
+        HubDivider()
         HubEngineRow(selected: store.engine == .parakeet,
                      title: String(localized: "hub.engine.parakeet"),
                      detail: String(localized: "hub.engine.parakeet-detail")) {
             store.engine = .parakeet
         } trailing: {
-            parakeetStatus
+            HubModelStatus(state: parakeet.state, download: parakeet.download, remove: parakeet.remove)
         }
         HubDivider()
         HubEngineRow(selected: store.engine == .apple,
@@ -458,22 +468,31 @@ struct HubRecognitionSettings: View {
                 .labelsHidden()
                 .fixedSize()
             }
-        } else if !parakeet.isReady {
+        } else if !store.engine.isReady {
             Text("hub.engine.fallback")
                 .font(.system(size: 12))
                 .foregroundColor(HubTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        HubDivider()
+        HubModelSourceSettings()
     }
+}
 
-    @ViewBuilder private var parakeetStatus: some View {
-        switch parakeet.state {
+/// A model's status on the right of its row: Download, the progress, Installed (Remove), Retry.
+struct HubModelStatus: View {
+    let state: Parakeet.State
+    let download: () -> Void
+    let remove: () -> Void
+
+    var body: some View {
+        switch state {
         case .unsupported:
             Text("hub.engine.unsupported")
                 .font(.system(size: 12))
                 .foregroundColor(HubTheme.secondary)
         case .missing:
-            Button(String(localized: "hub.engine.download")) { parakeet.download() }
+            Button(String(localized: "hub.engine.download"), action: download)
                 .buttonStyle(HubButtonStyle(primary: true))
         case .downloading(let fraction):
             HStack(spacing: 8) {
@@ -487,17 +506,114 @@ struct HubRecognitionSettings: View {
             }
         case .ready:
             Menu {
-                Button(String(localized: "hub.engine.remove"), role: .destructive) { parakeet.remove() }
+                Button(String(localized: "hub.engine.remove"), role: .destructive, action: remove)
             } label: {
                 Label(String(localized: "hub.engine.installed"), systemImage: "checkmark.circle.fill")
                     .foregroundColor(HubTheme.green)
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-        case .failed:
-            Button(String(localized: "hub.engine.retry")) { parakeet.download() }
+        case .failed(let reason):
+            Button(String(localized: "hub.engine.retry"), action: download)
                 .buttonStyle(HubButtonStyle())
+                .help(reason)
         }
+    }
+}
+
+/// Where the models are downloaded from, and the folder they are kept in.
+struct HubModelSourceSettings: View {
+    @ObservedObject private var models = ModelSettings.shared
+    @ObservedObject private var parakeet = Parakeet.shared
+    @ObservedObject private var paraformer = Paraformer.shared
+
+    var body: some View {
+        HubRow(title: String(localized: "models.source")) {
+            Picker("", selection: $models.source) {
+                Text("models.source.automatic").tag(ModelSource.automatic)
+                Text(verbatim: "Hugging Face").tag(ModelSource.huggingFace)
+                Text("models.source.mirror").tag(ModelSource.mirror)
+                Text("models.source.custom").tag(ModelSource.custom)
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
+        if models.source == .custom {
+            HubRow(title: String(localized: "models.source.address")) {
+                TextField(text: $models.customURL, prompt: Text(verbatim: "https://hf.example.com")) { EmptyView() }
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 240)
+            }
+            if !models.customURL.isEmpty && !models.customURLIsValid {
+                Text("models.source.invalid")
+                    .font(.system(size: 12))
+                    .foregroundColor(HubTheme.secondary)
+            }
+        }
+        Text(sourceHint)
+            .font(.system(size: 12))
+            .foregroundColor(HubTheme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        HubDivider()
+        HubRow(title: String(localized: "models.folder")) {
+            HStack(spacing: 8) {
+                if models.moving {
+                    ProgressView().controlSize(.small)
+                    Text("models.folder.moving")
+                        .font(.system(size: 12))
+                        .foregroundColor(HubTheme.secondary)
+                } else {
+                    Button(String(localized: "models.folder.show")) {
+                        let root = models.root
+                        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                        NSWorkspace.shared.activateFileViewerSelecting([root])
+                    }
+                    .buttonStyle(HubButtonStyle())
+                    Button(String(localized: "models.folder.change")) { pickFolder() }
+                        .buttonStyle(HubButtonStyle())
+                        .disabled(models.busy)
+                    if !models.isDefaultFolder {
+                        Button(String(localized: "models.folder.default")) { models.useFolder(nil) }
+                            .buttonStyle(HubButtonStyle())
+                            .disabled(models.busy)
+                    }
+                }
+            }
+        }
+        Text(verbatim: (models.root.path as NSString).abbreviatingWithTildeInPath)
+            .font(.system(size: 11.5, design: .monospaced))
+            .foregroundColor(HubTheme.secondary)
+            .lineLimit(2)
+            .truncationMode(.middle)
+            .textSelection(.enabled)
+        if let error = models.moveError {
+            Text(error)
+                .font(.system(size: 12))
+                .foregroundColor(Color(hex: "#FF6B6B"))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var sourceHint: String {
+        switch models.source {
+        case .automatic: return String(localized: "models.source.automatic-detail")
+        case .huggingFace: return String(localized: "models.source.huggingface-detail")
+        case .mirror: return String(localized: "models.source.mirror-detail")
+        case .custom: return String(localized: "models.source.custom-detail")
+        }
+    }
+
+    private func pickFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = String(localized: "models.folder.choose")
+        panel.message = String(localized: "models.folder.message")
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        models.useFolder(url)
     }
 }
 

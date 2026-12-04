@@ -26,6 +26,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Ignore SIGPIPE — prevents crash when bobi-hook closes socket before we write response
         signal(SIGPIPE, SIG_IGN)
+        // `Bobi --transcribe-file <audio> [--engine paraformer|parakeet]`: writes what Bobi's own
+        // model hears in the file to stdout and to bobi.log, then quits. For support and tests;
+        // the island never opens.
+        if let i = CommandLine.arguments.firstIndex(of: "--transcribe-file"), i + 1 < CommandLine.arguments.count {
+            let path = CommandLine.arguments[i + 1]
+            let engine = CommandLine.arguments.firstIndex(of: "--engine").flatMap {
+                $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil } ?? "paraformer"
+            Task { @MainActor in
+                await TranscribeFileCommand.run(path: path, engine: engine)
+                exit(0)
+            }
+            return
+        }
         // Before anything writes its settings: a first launch (the onboarding)? Then: did Bobi
         // just update itself? (What's new, once.)
         OnboardingCenter.shared.noteLaunch()

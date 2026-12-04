@@ -6,10 +6,64 @@ import os
 enum FlowEngine: String, CaseIterable, Identifiable {
     /// NVIDIA's Parakeet, run on the Mac's Neural Engine by FluidAudio: the most accurate, offline.
     case parakeet
+    /// Alibaba's Paraformer-large, run the same way: Bobi's own model for Mandarin (with English words).
+    case paraformer
     /// The Mac's own speech recognition (MacDictation).
     case apple
 
     var id: String { rawValue }
+
+    /// The languages Parakeet v3 / Ultra knows: 25 European ones. Chinese, Japanese, Korean and the
+    /// others go through the Mac's recognizer, or Parakeet writes them in a language it knows.
+    nonisolated static let parakeetLanguages: Set<String> = [
+        "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
+        "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+    ]
+
+    /// Whether Parakeet can write `languageIdentifier` ("zh-Hant-TW", "fr", "en-US"…).
+    nonisolated static func parakeetSpeaks(_ languageIdentifier: String) -> Bool {
+        let code = Locale(identifier: languageIdentifier).language.languageCode?.identifier
+            ?? String(languageIdentifier.prefix(2))
+        return parakeetLanguages.contains(code)
+    }
+
+    /// Until the user picks one: Paraformer on a Chinese Mac, Parakeet when the Mac's first language
+    /// is one it knows, else the Mac's recognizer. Until its model is downloaded, the Mac's
+    /// recognizer listens instead.
+    nonisolated static var defaultForThisMac: FlowEngine {
+        let first = (CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication,
+                                            kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String])?.first
+            ?? Locale.preferredLanguages.first ?? "en"
+        if Locale(identifier: first).language.languageCode?.identifier == "zh" { return .paraformer }
+        return parakeetSpeaks(first) ? .parakeet : .apple
+    }
+
+    /// Bobi's own model is downloaded (the Mac's recognizer always is).
+    @MainActor var isReady: Bool {
+        switch self {
+        case .parakeet: return Parakeet.shared.isReady
+        case .paraformer: return Paraformer.shared.isReady
+        case .apple: return true
+        }
+    }
+
+    /// Loads the model in the background so the first dictation is quick.
+    @MainActor func preload() {
+        switch self {
+        case .parakeet: Parakeet.shared.preload()
+        case .paraformer: Paraformer.shared.preload()
+        case .apple: break
+        }
+    }
+
+    /// 16 kHz mono samples → text, with Bobi's own model.
+    @MainActor func transcribe(_ samples: [Float]) async throws -> String {
+        switch self {
+        case .parakeet: return try await Parakeet.shared.transcribe(samples)
+        case .paraformer: return try await Paraformer.shared.transcribe(samples)
+        case .apple: return ""
+        }
+    }
 }
 
 /// Parakeet (speech to text) and the speaker diarizer of the Notetaker: their models, downloaded
@@ -47,9 +101,7 @@ final class Parakeet: ObservableObject {
 
     /// Bobi's own copy of the models (not FluidAudio's shared folder, so removing them never
     /// touches another app's).
-    nonisolated static var modelsRoot: URL {
-        HookServer.supportDir.appendingPathComponent("Models", isDirectory: true)
-    }
+    nonisolated static var modelsRoot: URL { ModelStore.root }
 
     nonisolated static var asrDirectory: URL {
         modelsRoot.appendingPathComponent(AsrModels.defaultCacheDirectory(for: version).lastPathComponent, isDirectory: true)
@@ -93,10 +145,12 @@ final class Parakeet: ObservableObject {
 
     nonisolated private static func fetchModels(progress: @escaping @Sendable (Double) -> Void) async throws {
         try FileManager.default.createDirectory(at: modelsRoot, withIntermediateDirectories: true)
-        _ = try await AsrModels.download(to: asrDirectory, version: version, progressHandler: { update in
-            progress(min(0.92, update.fractionCompleted * 0.92))
-        })
-        try await prepareDiarizer()
+        try await ModelStore.withEachHost { _ in
+            _ = try await AsrModels.download(to: asrDirectory, version: version, progressHandler: { update in
+                progress(min(0.92, update.fractionCompleted * 0.92))
+            })
+            try await prepareDiarizer()
+        }
         progress(1)
     }
 
@@ -106,11 +160,22 @@ final class Parakeet: ObservableObject {
         try await diarizer.prepareModels(directory: modelsRoot)
     }
 
-    /// Removes the models from this Mac (Settings → Remove).
+    /// Removes Parakeet and the diarizer from this Mac (Settings → Remove); Paraformer stays.
     func remove() {
         loading?.cancel()
         loading = nil
-        try? FileManager.default.removeItem(at: Self.modelsRoot)
+        let fm = FileManager.default
+        let keep = Paraformer.directory.lastPathComponent
+        for item in (try? fm.contentsOfDirectory(at: Self.modelsRoot, includingPropertiesForKeys: nil)) ?? []
+        where item.lastPathComponent != keep {
+            try? fm.removeItem(at: item)
+        }
+        refresh()
+    }
+
+    /// The models moved (Settings → Models → Location): load them again from there.
+    func reload() {
+        loading = nil
         refresh()
     }
 
@@ -193,8 +258,8 @@ final class Resampler16k: @unchecked Sendable {
 
 // MARK: - Dictation with Parakeet
 
-/// Flow dictation with Parakeet: the microphone is recorded while the key is held, then Parakeet
-/// writes it all at once (a few hundred milliseconds for a minute of speech). Only the microphone
+/// Flow dictation with Bobi's own model (Parakeet or Paraformer): the microphone is recorded while
+/// the key is held, then the model writes it all at once (a few hundred milliseconds for a minute of speech). Only the microphone
 /// permission is needed; nothing leaves the Mac.
 final class ParakeetDictation: @unchecked Sendable {
     @MainActor private(set) var isRecording = false
@@ -203,6 +268,12 @@ final class ParakeetDictation: @unchecked Sendable {
 
     private let engine = AVAudioEngine()
     private let samples = OSAllocatedUnfairLock(initialState: [Float]())
+    /// .parakeet or .paraformer.
+    let model: FlowEngine
+
+    init(model: FlowEngine = .parakeet) {
+        self.model = model
+    }
 
     @MainActor func start() async {
         guard !isRecording, await AVAudioApplication.requestRecordPermission() else { return }
@@ -218,9 +289,9 @@ final class ParakeetDictation: @unchecked Sendable {
         stopEngine()
         let audio = samples.withLock { $0 }
         do {
-            return try await Parakeet.shared.transcribe(audio)
+            return try await model.transcribe(audio)
         } catch {
-            appendAppLog("bobi.log", "[Parakeet] dictation failed: \(error.localizedDescription)")
+            appendAppLog("bobi.log", "[\(model.rawValue)] dictation failed: \(error.localizedDescription)")
             return ""
         }
     }

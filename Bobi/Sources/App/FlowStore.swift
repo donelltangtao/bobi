@@ -105,11 +105,11 @@ final class FlowStore: ObservableObject {
         didSet { UserDefaults.standard.set(defaultStyle.rawValue, forKey: Self.defaultStyleKey) }
     }
 
-    /// Parakeet (once downloaded) or the Mac's recognizer.
-    @Published var engine: FlowEngine = FlowEngine(rawValue: UserDefaults.standard.string(forKey: FlowStore.engineKey) ?? "") ?? .parakeet {
+    /// Parakeet or Paraformer (once downloaded), or the Mac's recognizer.
+    @Published var engine: FlowEngine = FlowEngine(rawValue: UserDefaults.standard.string(forKey: FlowStore.engineKey) ?? "") ?? FlowEngine.defaultForThisMac {
         didSet {
             UserDefaults.standard.set(engine.rawValue, forKey: Self.engineKey)
-            if engine == .parakeet { Parakeet.shared.preload() }
+            engine.preload()
         }
     }
 

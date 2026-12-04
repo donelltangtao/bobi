@@ -15,7 +15,10 @@ options:
 packages:
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
-    exactVersion: 0.17.7
+    exactVersion: 0.18.5
+    # 0.18 made diarization (and TTS, text normalisation) opt-out package traits; Xcode only
+    # gets them when the reference names them: the Notetaker needs Diarizer.
+    traits: [NemoTextProcessing, TTS, Diarizer]
 
 configs:
   Debug: debug
