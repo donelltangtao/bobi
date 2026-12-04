@@ -130,11 +130,20 @@ enum ParaformerText {
     /// the phrases' lengths put it, moved by up to two tokens to where the phrase's last token
     /// and the next one's first token match (a phrase alone may have lost or gained a character).
     static func split(_ tokens: [String], phrases: [[String]]) -> [String] {
+        var start = 0
+        return cuts(tokens, phrases: phrases).map { end in
+            defer { start = end }
+            return glue(Array(tokens[start..<end]))
+        }
+    }
+
+    /// Where each phrase ends among the whole stretch's tokens (the last is `tokens.count`).
+    static func cuts(_ tokens: [String], phrases: [[String]]) -> [Int] {
         guard !phrases.isEmpty else { return [] }
         let counts = phrases.map(\.count)
         let total = counts.reduce(0, +)
-        guard total > 0 else { return phrases.indices.map { $0 == phrases.count - 1 ? glue(tokens) : "" } }
-        var out: [String] = []
+        guard total > 0 else { return phrases.map { _ in tokens.count } }
+        var out: [Int] = []
         var start = 0
         var running = 0
         for (i, count) in counts.enumerated() {
@@ -152,7 +161,7 @@ enum ParaformerText {
                 }
                 end = min(tokens.count, max(start, best))
             }
-            out.append(glue(Array(tokens[start..<end])))
+            out.append(end)
             start = end
         }
         return out
@@ -191,9 +200,15 @@ enum ParaformerText {
             if let last = out.last, isLatin(last), let first = text.first, isLatin(first) { out += " " }
             out += text
             let isLast = !items[(i + 1)...].contains { !$0.0.trimmingCharacters(in: .whitespaces).isEmpty }
-            if isLast || pause >= stop { out += sentenceEnd(out) } else { out += comma(out) }
+            out += mark(after: out, pause: pause, isLast: isLast, stop: stop)
         }
         return out
+    }
+
+    /// The punctuation after `text`: "，" after a short pause, "。" / "？" after a long one or at
+    /// the end, nothing when it already ends with punctuation.
+    static func mark(after text: String, pause: Double, isLast: Bool, stop: Double = 0.6) -> String {
+        isLast || pause >= stop ? sentenceEnd(text) : comma(text)
     }
 
     private static func sentenceEnd(_ text: String) -> String {

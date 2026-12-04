@@ -173351,6 +173351,29 @@
           }
         }
       }
+    },
+    "notes.setup-zh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bobi writes your calls in Chinese on your Mac with Paraformer, and tells the voices apart with a second small model. Both are downloaded once (about 230 MB), then everything works offline."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啵比 用 Paraformer 在你的 Mac 上把中文通话转成文字，并用第二个小模型区分说话人。两者只需下载一次（约 230 MB），之后一切离线运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啵比 用 Paraformer 在你的 Mac 上把中文通話轉成文字，並用第二個小模型區分說話者。兩者只需下載一次（約 230 MB），之後一切離線執行。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -91,7 +91,7 @@ final class NoteTaker: ObservableObject {
     /// The pill's record button: starts or stops, and says what is missing.
     func toggleFromPill() {
         if isRecording { stop(); return }
-        guard Parakeet.shared.isReady else {
+        guard Self.speechModel.isReady else {
             FlowDictation.shared.pill.announce(
                 FlowAnnouncement(symbol: "arrow.down.circle.fill", tint: "#3B9EFF", text: String(localized: "notes.error.models"),
                                  action: String(localized: "hub.open-settings"))) {
@@ -114,7 +114,7 @@ final class NoteTaker: ObservableObject {
         starting = true
         defer { starting = false }
         startError = nil
-        guard Parakeet.shared.isReady else {
+        guard Self.speechModel.isReady else {
             startError = String(localized: "notes.error.models")
             return
         }
@@ -217,7 +217,7 @@ final class NoteTaker: ObservableObject {
                 self.systemLevel = self.systemChannel?.level ?? 0
                 for (channel, speaker) in [(self.micChannel, NoteBuilder.meID), (self.systemChannel, "others")] {
                     guard let channel, let chunk = channel.takeChunk() else { continue }
-                    guard let text = try? await Parakeet.shared.transcribe(chunk.samples),
+                    guard let text = try? await Self.speechModel.transcribe(chunk.samples),
                           !text.trimmingCharacters(in: .whitespaces).isEmpty,
                           var note = self.recording else { continue }
                     let end = chunk.start + Double(chunk.samples.count) / ChannelRecorder.sampleRate
@@ -244,11 +244,10 @@ final class NoteTaker: ObservableObject {
             guard FileManager.default.fileExists(atPath: micURL.path) else {
                 throw NSError(domain: "Notetaker", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "notes.error.no-audio")])
             }
-            let asr = try await Parakeet.shared.manager()
-            var mine = try await Self.words(in: micURL, asr: asr)
+            var mine = try await Self.words(in: micURL)
             var theirs: [TimedWord] = []
             if FileManager.default.fileExists(atPath: systemURL.path) {
-                theirs = try await Self.words(in: systemURL, asr: asr)
+                theirs = try await Self.words(in: systemURL)
             }
             let built: (speakers: [NoteSpeaker], lines: [NoteLine])
             if theirs.count >= 5 {
@@ -317,6 +316,34 @@ final class NoteTaker: ObservableObject {
         FileManager.default.fileExists(atPath: Self.folder(for: id).appendingPathComponent("mic.wav").path)
     }
 
+    /// The model that writes the notes: Paraformer when dictation uses it, or on a Chinese Mac
+    /// that dictates with the Mac's recognizer; Parakeet otherwise.
+    static var speechModel: FlowEngine {
+        let engine = FlowStore.shared.engine
+        if engine != .apple { return engine }
+        return FlowEngine.defaultForThisMac == .paraformer ? .paraformer : .parakeet
+    }
+
+    /// The notes' model: its download state, and Download.
+    static var speechModelState: Parakeet.State {
+        speechModel == .paraformer ? Paraformer.shared.state : Parakeet.shared.state
+    }
+
+    static func downloadSpeechModel() {
+        if speechModel == .paraformer { Paraformer.shared.download() } else { Parakeet.shared.download() }
+    }
+
+    /// Every word of a recording with its time, by the notes' model.
+    static func words(in url: URL) async throws -> [TimedWord] {
+        if speechModel == .paraformer {
+            let samples = try await Task.detached(priority: .userInitiated) {
+                try AudioConverter(sampleRate: 16_000).resampleAudioFile(url)
+            }.value
+            return try await Paraformer.shared.timedWords(samples)
+        }
+        return try await words(in: url, asr: try await Parakeet.shared.manager())
+    }
+
     nonisolated private static func words(in url: URL, asr: AsrManager) async throws -> [TimedWord] {
         var decoder = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
         let result: ASRResult
@@ -330,9 +357,9 @@ final class NoteTaker: ObservableObject {
         }
     }
 
-    nonisolated private static func diarize(_ url: URL) async throws -> [SpeakerTurn] {
+    nonisolated static func diarize(_ url: URL) async throws -> [SpeakerTurn] {
         let diarizer = OfflineDiarizerManager()
-        try await diarizer.prepareModels(directory: Parakeet.modelsRoot)
+        try await ModelStore.withEachHost { _ in try await diarizer.prepareModels(directory: Parakeet.modelsRoot) }
         let result = try await diarizer.process(url)
         return result.segments.map {
             SpeakerTurn(speaker: $0.speakerId, start: Double($0.startTimeSeconds), end: Double($0.endTimeSeconds),
@@ -670,7 +697,7 @@ final class NoteTaker: ObservableObject {
         notes = loaded.sorted { $0.start > $1.start }
         let pending = notes.filter { $0.status == .processing }.map(\.id)
         guard !pending.isEmpty else { return }
-        guard Parakeet.shared.isReady else {
+        guard Self.speechModel.isReady else {
             // No models any more: shown as failed, with Retry once they are back.
             for id in pending {
                 guard var note = self.note(id) else { continue }

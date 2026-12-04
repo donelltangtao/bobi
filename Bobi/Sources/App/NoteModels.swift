@@ -114,7 +114,7 @@ enum NoteBuilder {
         for (speaker, word) in words {
             if var last = out.last, last.speaker == speaker, word.start - last.end < pause,
                word.end - last.start < maxLineSeconds {
-                last.text += " " + word.text
+                last.text = joined(last.text, word.text)
                 last.end = word.end
                 out[out.count - 1] = last
             } else {
@@ -143,6 +143,27 @@ enum NoteBuilder {
 
     private static func overlaps(_ a: NoteLine, _ b: NoteLine, margin: Double) -> Bool {
         a.start < b.end + margin && b.start < a.end + margin
+    }
+
+    /// Two pieces of a line: a space between words, none around Chinese, Japanese or Korean
+    /// characters (Paraformer's words are single characters, punctuation attached).
+    static func joined(_ a: String, _ b: String) -> String {
+        guard let last = a.last, let first = b.first else { return a + b }
+        return isWide(last) || isWide(first) ? a + b : a + " " + b
+    }
+
+    /// A CJK character or full-width punctuation: written without spaces.
+    static func isWide(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first?.value else { return false }
+        return (0x2E80...0x9FFF).contains(v) || (0xAC00...0xD7AF).contains(v) || (0xF900...0xFAFF).contains(v)
+            || (0xFF00...0xFFEF).contains(v) || (0x3000...0x303F).contains(v)
+    }
+
+    /// How many words `text` holds, each CJK character counting as one.
+    static func wordCount(_ text: String) -> Int {
+        let wide = text.filter { isWide($0) && ($0.isLetter || $0.isNumber) }.count
+        let rest = String(text.map { isWide($0) ? " " : $0 })
+        return wide + rest.split(separator: " ").count
     }
 
     static func tokens(_ s: String) -> [String] {
@@ -422,7 +443,7 @@ extension NoteBuilder {
         var out: [Range<Int>] = []
         var start = 0, count = 0
         for (index, line) in lines.enumerated() {
-            count += line.text.split(separator: " ").count
+            count += wordCount(line.text)
             if count >= words {
                 out.append(start..<(index + 1))
                 start = index + 1

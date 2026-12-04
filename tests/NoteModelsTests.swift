@@ -205,6 +205,21 @@ enum NoteModelsTests {
             check("a site", NoteBuilder.newTerms(old: "it's teslaws.com", new: "it's teslasvolt.com") == ["teslasvolt.com"])
         }
 
+        print("\nChinese: one character per word, punctuation attached")
+        do {
+            let chars = Array("今天开会，你来吗？").map(String.init)
+            var zh: [TimedWord] = []
+            var t = 0.0
+            for c in chars where !"，？".contains(c) {
+                zh.append(TimedWord(text: c, start: t, end: t + 0.2)); t += 0.25
+            }
+            zh[3].text += "，"; zh[6].text += "？"
+            let lines = NoteBuilder.lines(from: zh.map { (speaker: "S1", word: $0) })
+            check("no spaces between characters", lines.count == 1 && lines[0].text == "今天开会，你来吗？")
+            check("a space between English words only", NoteBuilder.joined(NoteBuilder.joined("用", "Claude"), "Code") == "用Claude Code")
+            check("characters count as words", NoteBuilder.wordCount("今天开会，Claude Code") == 6)
+        }
+
         if failures > 0 {
             print("\n\(failures) failure(s)")
             exit(1)

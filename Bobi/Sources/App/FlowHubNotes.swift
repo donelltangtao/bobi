@@ -5,6 +5,8 @@ import SwiftUI
 struct HubNotesPage: View {
     @ObservedObject private var taker = NoteTaker.shared
     @ObservedObject private var parakeet = Parakeet.shared
+    @ObservedObject private var paraformer = Paraformer.shared
+    @ObservedObject private var flowStore = FlowStore.shared
     @State private var selected: UUID?
 
     private var shown: Note? {
@@ -24,7 +26,7 @@ struct HubNotesPage: View {
                 .frame(width: 280)
                 .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1) }
             Group {
-                if !parakeet.isReady && taker.notes.isEmpty && taker.recording == nil {
+                if !NoteTaker.speechModel.isReady && taker.notes.isEmpty && taker.recording == nil {
                     HubNotesSetup()
                 } else if let note = shown {
                     if note.id == taker.recording?.id {
@@ -48,6 +50,8 @@ private struct HubNotesList: View {
     @Binding var selected: UUID?
     @ObservedObject private var taker = NoteTaker.shared
     @ObservedObject private var parakeet = Parakeet.shared
+    @ObservedObject private var paraformer = Paraformer.shared
+    @ObservedObject private var flowStore = FlowStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -121,6 +125,8 @@ struct HubRecordButton: View {
     var onStart: () -> Void = {}
     @ObservedObject private var taker = NoteTaker.shared
     @ObservedObject private var parakeet = Parakeet.shared
+    @ObservedObject private var paraformer = Paraformer.shared
+    @ObservedObject private var flowStore = FlowStore.shared
 
     var body: some View {
         Button {
@@ -143,7 +149,7 @@ struct HubRecordButton: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(HubButtonStyle(primary: true))
-        .disabled(!parakeet.isReady && !taker.isRecording)
+        .disabled(!NoteTaker.speechModel.isReady && !taker.isRecording)
     }
 }
 
@@ -200,6 +206,8 @@ private struct HubNoteRow: View {
 
 private struct HubNotesSetup: View {
     @ObservedObject private var parakeet = Parakeet.shared
+    @ObservedObject private var paraformer = Paraformer.shared
+    @ObservedObject private var flowStore = FlowStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -208,11 +216,11 @@ private struct HubNotesSetup: View {
             HubCard(padding: 20) {
                 Text("notes.setup-title")
                     .font(.system(size: 15, weight: .bold))
-                Text("notes.setup")
+                Text(NoteTaker.speechModel == .paraformer ? "notes.setup-zh" : "notes.setup")
                     .font(.system(size: 13))
                     .foregroundColor(Color(hex: "#C7CAD0"))
                     .fixedSize(horizontal: false, vertical: true)
-                switch parakeet.state {
+                switch NoteTaker.speechModelState {
                 case .unsupported:
                     Text("hub.engine.unsupported")
                         .font(.system(size: 13))
@@ -222,7 +230,7 @@ private struct HubNotesSetup: View {
                         .progressViewStyle(.linear)
                         .frame(maxWidth: 320)
                 default:
-                    Button(String(localized: "notes.setup-download")) { parakeet.download() }
+                    Button(String(localized: "notes.setup-download")) { NoteTaker.downloadSpeechModel() }
                         .buttonStyle(HubButtonStyle(primary: true))
                 }
             }

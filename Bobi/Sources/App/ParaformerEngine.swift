@@ -79,6 +79,8 @@ final class Paraformer: ObservableObject {
             }
             let data = try await ModelHub.fetchFile(from: vocab, description: "Paraformer vocabulary")
             try data.write(to: directory.appendingPathComponent(ModelNames.ParaformerZh.vocabularyFile))
+            // The Notetaker's speaker diarizer (small), so notes in Chinese work offline too.
+            try await Parakeet.prepareDiarizer()
         }
         progress(1)
     }
@@ -119,25 +121,59 @@ final class Paraformer: ObservableObject {
 
     /// 16 kHz mono samples → punctuated Chinese text.
     func transcribe(_ samples: [Float]) async throws -> String {
+        let words = try await timedWords(samples)
+        return ParaformerText.glue(words.map(\.text))
+    }
+
+    /// 16 kHz mono samples → each character (or English word) with its time, the punctuation
+    /// attached to the character before it. The Notetaker gives them to the voices by time.
+    ///
+    /// The silences in the audio make the phrases; each phrase is written alone only to count
+    /// its characters, and the whole stretch is written at once (more accurate: a phrase alone
+    /// lacks context), then cut by those counts.
+    func timedWords(_ samples: [Float]) async throws -> [TimedWord] {
         let asr = try await manager()
-        // A little silence on both ends keeps the first and last characters.
-        func tokens(_ range: Range<Int>) async throws -> [String] {
-            var audio = [Float](repeating: 0, count: 1_600)
+        let lead = 1_600   // a little silence on both ends keeps the first and last characters
+        func tokens(_ range: Range<Int>) async throws -> [TimestampedSegment] {
+            var audio = [Float](repeating: 0, count: lead)
             audio.append(contentsOf: samples[range])
             audio.append(contentsOf: [Float](repeating: 0, count: 3_200))
-            return try await asr.transcribeWithTimestamps(audio: audio).map(\.text)
+            return try await asr.transcribeWithTimestamps(audio: audio)
         }
-        let phrases = ParaformerText.phrases(samples)
-        var texts: [String] = []
-        for group in ParaformerText.groups(phrases) {
+        let rate = Double(ParaformerText.sampleRate)
+        // An hour of audio takes a moment to scan: not on the main thread.
+        let phrases = await Task.detached(priority: .userInitiated) { ParaformerText.phrases(samples) }.value
+        let groups = ParaformerText.groups(phrases)
+        var words: [TimedWord] = []
+        for (g, group) in groups.enumerated() {
             guard let first = group.first, let last = group.last else { continue }
+            let offset = Double(first.range.lowerBound - lead) / rate
             let whole = try await tokens(first.range.lowerBound..<last.range.upperBound)
-            if group.count == 1 { texts.append(ParaformerText.glue(whole)); continue }
-            var alone: [[String]] = []
-            for phrase in group { alone.append(try await tokens(phrase.range)) }
-            texts.append(contentsOf: ParaformerText.split(whole, phrases: alone))
+            var cuts = [whole.count]
+            if group.count > 1 {
+                var alone: [[String]] = []
+                for phrase in group { alone.append(try await tokens(phrase.range).map(\.text)) }
+                cuts = ParaformerText.cuts(whole.map(\.text), phrases: alone)
+            }
+            var start = 0
+            for (p, end) in cuts.enumerated() {
+                defer { start = end }
+                guard end > start else { continue }
+                // Paraformer's times drift around pauses: each word is kept inside its phrase.
+                let lo = Double(group[p].range.lowerBound) / rate, hi = Double(group[p].range.upperBound) / rate
+                var phraseWords = whole[start..<end].map {
+                    let from = min(max(offset + Double($0.startTime), lo), hi)
+                    return TimedWord(text: $0.text.replacingOccurrences(of: "@@", with: ""),
+                                     start: from, end: min(max(offset + Double($0.endTime), from), hi))
+                }
+                let text = phraseWords.map(\.text).joined()
+                let isLast = g == groups.count - 1 && p == cuts.count - 1
+                phraseWords[phraseWords.count - 1].text += ParaformerText.mark(after: text, pause: group[p].pauseAfter,
+                                                                               isLast: isLast)
+                words.append(contentsOf: phraseWords)
+            }
         }
-        return ParaformerText.join(texts, pauses: phrases.map(\.pauseAfter))
+        return words
     }
 }
 
@@ -153,6 +189,19 @@ enum TranscribeFileCommand {
         }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
         do {
+            if CommandLine.arguments.contains("--notes") {
+                // The Notetaker's path on one recording: words, voices, lines.
+                let started = Date()
+                let words = try await NoteTaker.words(in: url)
+                let turns = NoteBuilder.mergingFragments(try await NoteTaker.diarize(url))
+                let built = NoteBuilder.buildRoom(words: words, turns: turns, personName: NoteTaker.personName)
+                for line in built.lines {
+                    let name = built.speakers.first { $0.id == line.speaker }?.name ?? line.speaker
+                    say(String(format: "[%@] %@: %@", NoteBuilder.clock(line.start), name, line.text))
+                }
+                say(String(format: "notes (%@) in %.1fs", NoteTaker.speechModel.rawValue, Date().timeIntervalSince(started)))
+                return
+            }
             let samples = try AudioConverter(sampleRate: 16_000).resampleAudioFile(url)
             let started = Date()
             let text: String
