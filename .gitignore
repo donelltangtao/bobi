@@ -30,3 +30,4 @@ brain/node_modules/
 brain/brain.config.local.json
 # Real golden set lives outside the repo (~/BobiBrain/.state/golden-set.json)
 brain/tests/golden-set.json
+build-release/
