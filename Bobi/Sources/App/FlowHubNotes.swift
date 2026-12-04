@@ -157,10 +157,44 @@ private struct HubNoteRow: View {
     let note: Note
     let selected: Bool
     let action: () -> Void
+    @ObservedObject private var taker = NoteTaker.shared
+    @StateObject private var swipe = HubRowSwipe()
     @State private var hover = false
+    @State private var confirmDelete = false
+
+    /// A call being recorded or written can't be deleted yet.
+    private var deletable: Bool { note.status != .recording && !taker.working.contains(note.id) }
 
     var body: some View {
-        Button(action: action) {
+        ZStack {
+            if swipe.offset != 0 {
+                HStack {
+                    if swipe.offset > 0 { deleteButton }
+                    Spacer()
+                    if swipe.offset < 0 { deleteButton }
+                }
+            }
+            row
+                .offset(x: swipe.offset)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .animation(.spring(response: 0.25, dampingFraction: 0.85), value: swipe.settled)
+        .contextMenu {
+            Button(String(localized: "notes.delete-ellipsis"), role: .destructive) { confirmDelete = true }
+                .disabled(!deletable)
+        }
+        .alert(String(localized: "notes.delete-confirm"), isPresented: $confirmDelete) {
+            Button(String(localized: "hub.delete"), role: .destructive) { taker.delete(note.id) }
+            Button(String(localized: "hub.cancel"), role: .cancel) { swipe.close() }
+        } message: {
+            Text(note.title)
+        }
+    }
+
+    private var row: some View {
+        Button {
+            if swipe.offset != 0 { swipe.close() } else { action() }
+        } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(note.title)
                     .font(.system(size: 14, weight: selected ? .semibold : .regular))
@@ -182,11 +216,40 @@ private struct HubNoteRow: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10)
-                .fill(Color.white.opacity(selected ? 0.07 : (hover ? 0.035 : 0))))
+                .fill(swipe.offset != 0 ? Color(hex: "#24272D")
+                      : Color.white.opacity(selected ? 0.07 : (hover ? 0.035 : 0))))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hover = $0 }
+        .onHover { inside in
+            hover = inside
+            if inside, deletable { swipe.listen() } else { swipe.stopListening() }
+        }
+        // A drag with the mouse does the same as a swipe on the trackpad.
+        .highPriorityGesture(DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                guard deletable, abs(value.translation.width) > abs(value.translation.height) else { return }
+                swipe.drag(to: value.translation.width)
+            }
+            .onEnded { _ in swipe.settle() })
+        .onDisappear { swipe.stopListening() }
+    }
+
+    private var deleteButton: some View {
+        Button {
+            confirmDelete = true
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: "trash.fill").font(.system(size: 14, weight: .semibold))
+                Text("hub.delete").font(.system(size: 11, weight: .semibold))
+            }
+            .foregroundColor(.white)
+            .frame(width: HubRowSwipe.reveal)
+            .frame(maxHeight: .infinity)
+            .background(HubTheme.red)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var subtitle: String {
@@ -199,6 +262,66 @@ private struct HubNoteRow: View {
             let minutes = max(1, Int((note.duration / 60).rounded()))
             return time + " · " + String(format: String(localized: "hub.minutes %lld"), minutes)
         }
+    }
+}
+
+/// A row's sideways swipe: two fingers on the trackpad (or a mouse drag) move it, and past
+/// half of `reveal` it stays open on its Delete button.
+@MainActor
+final class HubRowSwipe: ObservableObject {
+    static let reveal: CGFloat = 72
+
+    @Published private(set) var offset: CGFloat = 0
+    /// Changes when the row snaps open or shut (the animation follows it).
+    @Published private(set) var settled = 0
+    private var monitor: Any?
+    private var start: CGFloat = 0
+    private var dragging = false
+
+    func drag(to translation: CGFloat) {
+        if !dragging { dragging = true; start = offset }
+        offset = clamp(start + translation)
+    }
+
+    func settle() {
+        dragging = false
+        offset = abs(offset) > Self.reveal / 2 ? (offset > 0 ? Self.reveal : -Self.reveal) : 0
+        settled += 1
+    }
+
+    func close() {
+        offset = 0
+        settled += 1
+    }
+
+    private func clamp(_ x: CGFloat) -> CGFloat { min(max(x, -Self.reveal * 1.3), Self.reveal * 1.3) }
+
+    /// Horizontal two-finger swipes while the pointer is over the row.
+    func listen() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard let self, event.hasPreciseScrollingDeltas else { return event }
+            let sideways = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
+            if event.phase == .began { self.start = self.offset }
+            if sideways || self.dragging {
+                if event.phase == .began || event.phase == .changed {
+                    if !self.dragging { self.dragging = true; self.start = self.offset }
+                    self.offset = self.clamp(self.offset + event.scrollingDeltaX)
+                    return nil
+                }
+                if event.phase == .ended || event.phase == .cancelled {
+                    self.settle()
+                    return nil
+                }
+            }
+            return event
+        }
+    }
+
+    func stopListening() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        if dragging { settle() }
     }
 }
 
