@@ -224,6 +224,15 @@ enum TranscribeFileCommand {
                     }
                 }
             }
+            if CommandLine.arguments.contains("--command") {
+                // What dictation would do with these words: a to-do, or paste them.
+                if case .addTodo(let todo)? = SpokenCommand.parse(text) {
+                    let p = CalendarEngine.parseTodo(todo)
+                    say("to-do: \(p.title) | day +\(p.dayOffset) | \(p.hour.map { String(format: "%02d:%02d", $0, p.minute) } ?? "no time")")
+                } else {
+                    say("dictation (pasted)")
+                }
+            }
             let seconds = Double(samples.count) / 16_000
             say(String(format: "%@ %.1fs audio in %.2fs: %@", engine, seconds, Date().timeIntervalSince(started), text))
         } catch {

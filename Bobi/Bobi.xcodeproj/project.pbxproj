@@ -34,6 +34,7 @@
 		2506EB5CCB38C175277625E7 /* whats-new.json in Resources */ = {isa = PBXBuildFile; fileRef = B93D8AAAC8C6E94DE93E398D /* whats-new.json */; };
 		26AAA024F6C4E61602C579C3 /* CalendarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 968FD7D991EE8DBD36F67E15 /* CalendarViews.swift */; };
 		275A2DC0713768B2382F13F0 /* MemorySettingsLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BFE2D804883E1A622E74FA8 /* MemorySettingsLogic.swift */; };
+		284C55D8BF811C7B9FF1F309 /* SpokenCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC913CAC853BB2134DDFE1F /* SpokenCommand.swift */; };
 		2BDF48A8D6D86363FB10A4F3 /* MessageBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287C55868A67E4CA3B34ED51 /* MessageBadges.swift */; };
 		2E83484ABC5EC12D1F626543 /* WhatsAppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4186B65DCEAF8AD1278CA766 /* WhatsAppModels.swift */; };
 		2E96C33DC7F774888CD65314 /* QuestionQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 525E9A81DF3C58F4F8C6A996 /* QuestionQueue.swift */; };
@@ -312,6 +313,7 @@
 		5BA5CAA18983F9B488248AC5 /* SystemMute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMute.swift; sourceTree = "<group>"; };
 		5D399F9F31341775F3712396 /* MacDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacDictation.swift; sourceTree = "<group>"; };
 		5DE059386F6F4EE0A59E2B7B /* BobiMood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobiMood.swift; sourceTree = "<group>"; };
+		5EC913CAC853BB2134DDFE1F /* SpokenCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenCommand.swift; sourceTree = "<group>"; };
 		5ED553A7544AE9F79B24C020 /* VoiceDataSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceDataSources.swift; sourceTree = "<group>"; };
 		6037E35B9B2821B171523F86 /* VoiceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEngine.swift; sourceTree = "<group>"; };
 		62F1DBD4A5C6CC5A0429C5D9 /* ClaudePlanCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudePlanCardView.swift; sourceTree = "<group>"; };
@@ -696,6 +698,7 @@
 				6AEBF3B97D04025C9E43B8ED /* ShortcutsSettingsView.swift */,
 				8CEF0548ECEDC7DBA122B706 /* SoundEngine.swift */,
 				3F0A6DF0E5CA8855AFDA70A8 /* SpeechLanguage.swift */,
+				5EC913CAC853BB2134DDFE1F /* SpokenCommand.swift */,
 				8C84513188BD12FD3390B446 /* SpotifyController.swift */,
 				1322CEF7451F3DC27F0FCD73 /* SpotifyViews.swift */,
 				3294BA8E0600016DA4C664F6 /* StripePoller.swift */,
@@ -992,6 +995,7 @@
 				D7707F5999DA354A05078E65 /* ShortcutsSettingsView.swift in Sources */,
 				748C8F98C939F5ADE850DB76 /* SoundEngine.swift in Sources */,
 				7BBBC724D61D8BED375020F6 /* SpeechLanguage.swift in Sources */,
+				284C55D8BF811C7B9FF1F309 /* SpokenCommand.swift in Sources */,
 				EDA870DED9F846DACFACC419 /* SpotifyController.swift in Sources */,
 				DF9794998886C68D7A68C4B3 /* SpotifyViews.swift in Sources */,
 				471EE519EF74537FA7F169CC /* SpotterGeneration.swift in Sources */,

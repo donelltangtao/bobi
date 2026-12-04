@@ -288,20 +288,95 @@ struct ParsedTodo: Equatable, Sendable {
 
 extension CalendarEngine {
 
-    static func parseTodo(_ raw: String) -> ParsedTodo {
-        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    static func parseTodo(_ raw: String, now: Date = Date(), calendar: Calendar = .current) -> ParsedTodo {
+        // Spoken numbers before a time word become digits: "下午三点半" → "下午3点半".
+        var text = chineseNumbersToDigits(raw.trimmingCharacters(in: .whitespacesAndNewlines))
         var out = ParsedTodo(title: text)
+        let today = calendar.startOfDay(for: now)
 
         func cut(_ range: Range<String.Index>) {
             text.removeSubrange(range)
         }
+        func firstMatch(_ pattern: String) -> (NSTextCheckingResult, NSString)? {
+            guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+            let ns = text as NSString
+            guard let m = re.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
+            return (m, ns)
+        }
+        func group(_ m: NSTextCheckingResult, _ ns: NSString, _ i: Int) -> String? {
+            m.range(at: i).location == NSNotFound ? nil : ns.substring(with: m.range(at: i))
+        }
+        func finish() -> ParsedTodo {
+            let title = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters))
+            out.title = title.isEmpty ? raw.trimmingCharacters(in: .whitespacesAndNewlines) : title
+            return out
+        }
+
+        // In a while: "半小时后", "2个小时以后", "10分钟之后", "3天后".
+        if let (m, ns) = firstMatch("(\\d{1,3}|半)\\s*(?:个|個)?\\s*(小时|小時|钟头|鐘頭|分钟|分鐘|天)\\s*(?:后|後|以后|以後|之后|之後)"),
+           let amount = group(m, ns, 1), let unit = group(m, ns, 2), let r = Range(m.range, in: text) {
+            let n = amount == "半" ? 0.5 : Double(amount) ?? 0
+            let seconds: Double
+            switch unit {
+            case "天": seconds = n * 86_400
+            case "分钟", "分鐘": seconds = n * 60
+            default: seconds = n * 3_600
+            }
+            let at = now.addingTimeInterval(seconds)
+            out.dayOffset = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: at)).day ?? 0
+            if unit != "天" {
+                out.hour = calendar.component(.hour, from: at)
+                out.minute = calendar.component(.minute, from: at)
+            }
+            cut(r)
+            return finish()
+        }
+
+        // A weekday: "周五", "星期三", "下周一", "下下周日", "这周五".
+        if let (m, ns) = firstMatch("(下下|下|这|這|本)?\\s*(?:周|週|星期|礼拜|禮拜)([一二三四五六日天1-7])"),
+           let day = group(m, ns, 2), let r = Range(m.range, in: text) {
+            let index = ["一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "日": 7, "天": 7,
+                         "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7][day] ?? 1
+            // Monday 1 … Sunday 7, from Calendar's Sunday 1 … Saturday 7.
+            let todayIndex = (calendar.component(.weekday, from: now) + 5) % 7 + 1
+            var ahead = (index - todayIndex + 7) % 7
+            switch group(m, ns, 1) {
+            case "下": ahead = (index - todayIndex) + 7
+            case "下下": ahead = (index - todayIndex) + 14
+            case "这", "這", "本": ahead = index - todayIndex
+            default: break
+            }
+            out.dayOffset = max(0, ahead)
+            cut(r)
+        } else if let (m, ns) = firstMatch("(?:(\\d{1,2})\\s*月\\s*)?(\\d{1,2})\\s*[号號日]"),
+                  let dayText = group(m, ns, 2), let dayNumber = Int(dayText), (1...31).contains(dayNumber),
+                  let r = Range(m.range, in: text) {
+            // A date: "12月10号", "10号" (this month, or the next when it has passed).
+            var comps = calendar.dateComponents([.year, .month], from: now)
+            if let month = group(m, ns, 1).flatMap(Int.init), (1...12).contains(month) {
+                comps.month = month
+            }
+            comps.day = dayNumber
+            if var date = calendar.date(from: comps) {
+                if date < today {
+                    date = calendar.date(byAdding: group(m, ns, 1) == nil ? .month : .year, value: 1, to: date) ?? date
+                }
+                out.dayOffset = calendar.dateComponents([.day], from: today, to: date).day ?? 0
+                cut(r)
+            }
+        }
 
         // Day words.
-        for (word, offset) in [("后天", 2), ("後天", 2), ("明天", 1), ("今天", 0), ("tomorrow", 1), ("today", 0)] {
-            if let r = text.range(of: word, options: .caseInsensitive) {
-                out.dayOffset = offset
-                cut(r)
-                break
+        if out.dayOffset == 0 {
+            for (word, offset) in [("大后天", 3), ("大後天", 3), ("后天", 2), ("後天", 2), ("明天", 1), ("明早", 1),
+                                   ("今天", 0), ("今晚", 0), ("tomorrow", 1), ("today", 0)] {
+                if let r = text.range(of: word, options: .caseInsensitive) {
+                    out.dayOffset = offset
+                    // "明早" / "今晚" also say the part of the day.
+                    let part = word == "明早" ? "早上" : (word == "今晚" ? "晚上" : "")
+                    text.replaceSubrange(r, with: part)
+                    break
+                }
             }
         }
 
@@ -313,7 +388,7 @@ extension CalendarEngine {
                 return (Int(s.substring(with: m.range(at: 2)))!, Int(s.substring(with: m.range(at: 3)))!, p)
             }),
             // 3点 / 3点半 / 3点15(分) / 下午3点 / 十点? (digits only, by design)
-            (periods + "\\s*(\\d{1,2})\\s*[点點时時](半|(\\d{1,2})分?)?", { m, s in
+            (periods + "\\s*(\\d{1,2})\\s*[点點时時](?:钟|鐘)?(半|(\\d{1,2})分?)?", { m, s in
                 let p = m.range(at: 1).location != NSNotFound ? s.substring(with: m.range(at: 1)) : nil
                 var minute = 0
                 if m.range(at: 3).location != NSNotFound {
@@ -349,8 +424,48 @@ extension CalendarEngine {
             break
         }
 
-        let title = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters))
-        out.title = title.isEmpty ? raw.trimmingCharacters(in: .whitespacesAndNewlines) : title
+        // A part of the day without a time: "明天早上 跑步" is due at 9.
+        if out.hour == nil {
+            for (word, hour) in [("凌晨", 6), ("早上", 9), ("上午", 10), ("中午", 12), ("下午", 15),
+                                 ("傍晚", 18), ("晚上", 20)] {
+                if let r = text.range(of: word) {
+                    out.hour = hour
+                    out.minute = 0
+                    cut(r)
+                    break
+                }
+            }
+        }
+        return finish()
+    }
+
+    /// "三点" → "3点", "十二月十号" → "12月10号", "两个小时后" → "2个小时后": spoken numbers
+    /// (0–99) before a word of time become digits; other numbers ("一个蛋糕") stay as they are.
+    static func chineseNumbersToDigits(_ text: String) -> String {
+        let pattern = "([零〇一二两兩三四五六七八九十]{1,3})(?=\\s*(?:点|點|时(?!候)|時(?!候)|分钟|分鐘|分|号|號|日|月|个小时|個小時|个钟头|個鐘頭|小时|小時|钟头|鐘頭|天(?:后|後|以后|以後|之后|之後)))"
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return text }
+        var out = text
+        let ns = text as NSString
+        for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)).reversed() {
+            guard let value = chineseNumber(ns.substring(with: m.range(at: 1))),
+                  let r = Range(m.range(at: 1), in: out) else { continue }
+            out.replaceSubrange(r, with: String(value))
+        }
         return out
+    }
+
+    /// "十五" → 15, "二十" → 20, "两" → 2; nil for anything else.
+    static func chineseNumber(_ s: String) -> Int? {
+        let digits: [Character: Int] = ["零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "兩": 2, "三": 3, "四": 4,
+                                        "五": 5, "六": 6, "七": 7, "八": 8, "九": 9]
+        let chars = Array(s)
+        if let i = chars.firstIndex(of: "十") {
+            let tens = i == 0 ? 1 : (i == 1 ? digits[chars[0]] : nil)
+            let ones = i == chars.count - 1 ? 0 : (i == chars.count - 2 ? digits[chars[i + 1]] : nil)
+            guard let tens, let ones, chars.filter({ $0 == "十" }).count == 1 else { return nil }
+            return tens * 10 + ones
+        }
+        guard chars.count == 1, let d = digits[chars[0]] else { return nil }
+        return d
     }
 }

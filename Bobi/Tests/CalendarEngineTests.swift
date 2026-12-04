@@ -124,6 +124,40 @@ struct CalendarEngineTests {
         check("bare number kept", parsed("买3瓶水") == "买3瓶水|0|-:0", parsed("买3瓶水"))
         check("only a time keeps text", parsed("15:00") == "15:00|0|15:0", parsed("15:00"))
 
+        // Spoken to-dos (now: Thursday 2026-12-03 10:00, Shanghai)
+        func spoken(_ t: String) -> String {
+            let p = CalendarEngine.parseTodo(t, now: now, calendar: cal)
+            return "\(p.title)|\(p.dayOffset)|\(p.hour.map(String.init) ?? "-"):\(p.minute)"
+        }
+        let cases: [(String, String)] = [
+            ("明天下午三点给王总打电话。", "给王总打电话|1|15:0"),
+            ("下午三点半开会", "开会|0|15:30"),
+            ("晚上八点十五分给妈妈打电话", "给妈妈打电话|0|20:15"),
+            ("十二点吃饭", "吃饭|0|12:0"),
+            ("下午两点钟交报告", "交报告|0|14:0"),
+            ("周五交报告", "交报告|1|-:0"),
+            ("星期一上午十点例会", "例会|4|10:0"),
+            ("下周三去体检", "去体检|6|-:0"),
+            ("周四买菜", "买菜|0|-:0"),
+            ("12月10号交房租", "交房租|7|-:0"),
+            ("十二月十号交房租", "交房租|7|-:0"),
+            ("1号还信用卡", "还信用卡|29|-:0"),
+            ("半小时后喝水", "喝水|0|10:30"),
+            ("两个小时以后给客户回电话", "给客户回电话|0|12:0"),
+            ("三天后续费", "续费|3|-:0"),
+            ("明天早上跑步", "跑步|1|9:0"),
+            ("明早跑步", "跑步|1|9:0"),
+            ("今晚看电影", "看电影|0|20:0"),
+            ("大后天出差", "出差|3|-:0"),
+            ("买一个蛋糕", "买一个蛋糕|0|-:0"),
+            ("买两瓶水", "买两瓶水|0|-:0"),
+        ]
+        for (input, expected) in cases {
+            check("spoken: \(input)", spoken(input) == expected, spoken(input))
+        }
+        check("chinese numbers", CalendarEngine.chineseNumber("十五") == 15 && CalendarEngine.chineseNumber("二十三") == 23
+              && CalendarEngine.chineseNumber("十") == 10 && CalendarEngine.chineseNumber("两") == 2 && CalendarEngine.chineseNumber("三十十") == nil)
+
         print(failed == 0 ? "All calendar checks passed." : "\(failed) check(s) failed.")
         exit(failed == 0 ? 0 : 1)
     }

@@ -437,6 +437,12 @@ final class FlowDictation: ObservableObject {
             // The microphone is closed: the Mac's sound comes back, unless another listen has begun.
             if self?.current == nil || self?.current === listen { SystemMute.shared.release() }
             guard let self, !listen.cancelled else { return }
+            // "啵比，帮我加个待办…": a to-do in Reminders, nothing pasted.
+            if case .addTodo(let todo)? = SpokenCommand.parse(heard) {
+                if self.current === listen { self.current = nil; self.pill.rest() }
+                self.addSpokenTodo(todo)
+                return
+            }
             // Replacements and the dictionary, then Claude's clean-up when it is on, then the snippets.
             let store = FlowStore.shared
             let prepared = store.prepare(heard)
@@ -489,6 +495,49 @@ final class FlowDictation: ObservableObject {
                 self.announceNoField(text)
             }
         }
+    }
+
+    /// A to-do said to Bobi: added to Reminders, then the pill says what and when, with Undo.
+    private func addSpokenTodo(_ todo: String) {
+        let calendar = CalendarController.shared
+        calendar.requestTodoAccess { [weak self] allowed in
+            guard let self else { return }
+            guard allowed else {
+                SoundEngine.shared.play("error")
+                self.pill.announce(FlowAnnouncement(symbol: "checklist", tint: "#FF6B6B",
+                                                    text: String(localized: "flow.todo.no-access"),
+                                                    action: String(localized: "flow.ann.settings"))) {
+                    calendar.openPrivacySettings(reminders: true)
+                }
+                return
+            }
+            guard let added = calendar.addTodo(todo) else {
+                SoundEngine.shared.play("error")
+                self.pill.announce(FlowAnnouncement(symbol: "checklist", tint: "#FF6B6B",
+                                                    text: String(localized: "flow.todo.failed")))
+                return
+            }
+            appendAppLog("bobi.log", "[Flow] spoken to-do added")
+            SoundEngine.shared.play("finish")
+            var line = added.title
+            if let when = Self.describe(added.due) { line += " · " + when }
+            self.pill.announce(FlowAnnouncement(symbol: "checkmark.circle.fill", tint: "#34D399",
+                                                text: String(format: String(localized: "flow.todo.added %@"), line),
+                                                action: String(localized: "flow.todo.undo")), for: 10) {
+                calendar.removeTodo(id: added.id)
+                SoundEngine.shared.play("close")
+            }
+        }
+    }
+
+    /// "明天 下午3:00", "今天", "12月10日": when a spoken to-do is due.
+    private static func describe(_ due: DateComponents) -> String? {
+        guard let date = Calendar.current.date(from: due) else { return nil }
+        let f = DateFormatter()
+        f.doesRelativeDateFormatting = true
+        f.dateStyle = .medium
+        f.timeStyle = due.hour == nil ? .none : .short
+        return f.string(from: date)
     }
 
     /// Claude Code is signed out, so Claude's clean-up was lost (or the key did it instead, said once

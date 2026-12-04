@@ -224,11 +224,13 @@ final class CalendarController: ObservableObject {
 
     /// A new to-do in the default Reminders list: "下午3点 交报告" is due today at 15:00 and
     /// rings then (an alarm, so the iPhone rings too); without a time it is due today.
-    func addTodo(_ typed: String, picked: (hour: Int, minute: Int)? = nil) {
+    /// Returns what was added (its Reminders identifier, its title and when it is due), or nil.
+    @discardableResult
+    func addTodo(_ typed: String, picked: (hour: Int, minute: Int)? = nil) -> (id: String, title: String, due: DateComponents)? {
         let parsed = CalendarEngine.parseTodo(typed)
         let text = parsed.title
         guard !text.isEmpty, todoAccess == .granted,
-              let list = store.defaultCalendarForNewReminders() else { return }
+              let list = store.defaultCalendarForNewReminders() else { return nil }
         let r = EKReminder(eventStore: store)
         r.title = text
         r.calendar = list
@@ -240,8 +242,34 @@ final class CalendarController: ObservableObject {
         do {
             try store.save(r, commit: true)
             loadTodos()
+            return (r.calendarItemIdentifier, text, comps)
         } catch {
             appendAppLog("calendar.log", "add todo failed: \(escapedForLog(error.localizedDescription))")
+            return nil
+        }
+    }
+
+    /// Undo for a to-do just added by voice.
+    func removeTodo(id: String) {
+        guard let r = store.calendarItem(withIdentifier: id) as? EKReminder else { return }
+        do {
+            try store.remove(r, commit: true)
+        } catch {
+            appendAppLog("calendar.log", "remove todo failed: \(escapedForLog(error.localizedDescription))")
+        }
+        loadTodos()
+    }
+
+    /// Asks macOS for Reminders when it hasn't been asked yet; `done` says whether they are allowed.
+    func requestTodoAccess(_ done: @escaping @MainActor (Bool) -> Void) {
+        readAccess()
+        guard todoAccess == .unknown else { done(todoAccess == .granted); return }
+        store.requestFullAccessToReminders { _, _ in
+            DispatchQueue.main.async {
+                CalendarController.shared.readAccess()
+                CalendarController.shared.reload()
+                done(CalendarController.shared.todoAccess == .granted)
+            }
         }
     }
 
