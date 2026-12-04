@@ -169,9 +169,8 @@ private struct HubNoteRow: View {
         ZStack {
             if swipe.offset != 0 {
                 HStack {
-                    if swipe.offset > 0 { deleteButton }
                     Spacer()
-                    if swipe.offset < 0 { deleteButton }
+                    deleteButton
                 }
             }
             row
@@ -265,8 +264,8 @@ private struct HubNoteRow: View {
     }
 }
 
-/// A row's sideways swipe: two fingers on the trackpad (or a mouse drag) move it, and past
-/// half of `reveal` it stays open on its Delete button.
+/// A row's swipe to the left: two fingers on the trackpad (or a mouse drag) move it, and past
+/// half of `reveal` it stays open on its Delete button. A swipe to the right only closes it.
 @MainActor
 final class HubRowSwipe: ObservableObject {
     static let reveal: CGFloat = 72
@@ -285,7 +284,7 @@ final class HubRowSwipe: ObservableObject {
 
     func settle() {
         dragging = false
-        offset = abs(offset) > Self.reveal / 2 ? (offset > 0 ? Self.reveal : -Self.reveal) : 0
+        offset = offset < -Self.reveal / 2 ? -Self.reveal : 0
         settled += 1
     }
 
@@ -294,7 +293,8 @@ final class HubRowSwipe: ObservableObject {
         settled += 1
     }
 
-    private func clamp(_ x: CGFloat) -> CGFloat { min(max(x, -Self.reveal * 1.3), Self.reveal * 1.3) }
+    /// Only to the left: the Delete button waits on the right.
+    private func clamp(_ x: CGFloat) -> CGFloat { min(max(x, -Self.reveal * 1.3), 0) }
 
     /// Horizontal two-finger swipes while the pointer is over the row.
     func listen() {
