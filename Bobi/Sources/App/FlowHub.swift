@@ -5,6 +5,8 @@ import SwiftUI
 /// The pages of the Bobi window: what Bobi does (Flow, Mail, Bobis, Memory) in the sidebar,
 /// and every setting in one place, behind the sidebar's Settings button.
 enum HubPage: String, CaseIterable, Identifiable {
+    /// Crew: several agents, one lead (CrewViews.swift). The home, and one open Crew.
+    case crewHome, crewRoom
     case dictation, notes, insights, dictionary, snippets, styles
     /// Every screenshot taken with ⌘⇧S and ⌘⇧2.
     case captures
@@ -27,6 +29,7 @@ enum HubPage: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    static let crewPages: [HubPage] = [.crewHome]
     static let flowPages: [HubPage] = [.dictation, .notes, .insights, .dictionary, .snippets, .styles]
     static let mailPages: [HubPage] = [.mailOverview]
     static let memoryPages: [HubPage] = [.memorySearch, .memoryGraph, .memoryRecurrences, .captures, .clips, .memoryUsage]
@@ -95,6 +98,8 @@ enum HubPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .crewHome:     return String(localized: "crew.page.home", defaultValue: "Home")
+        case .crewRoom:     return "Crew"
         case .app:          return String(localized: "hub.settings.app")
         case .general:      return String(localized: "hub.section.notch")
         case .privacy:      return String(localized: "hub.settings.privacy")
@@ -140,6 +145,8 @@ enum HubPage: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .crewHome:   return "house"
+        case .crewRoom:   return "person.3"
         case .dictation:  return "mic"
         case .notes:      return "record.circle"
         case .insights:   return "chart.bar"
@@ -231,9 +238,16 @@ extension HubPage {
 
 @MainActor
 final class HubRouter: ObservableObject {
-    @Published var page: HubPage = .dictation {
-        didSet { if page.isSettings { lastSettings = page } else { lastContent = page } }
+    /// The page left last time; Crew's home the first time (it's new).
+    @Published var page: HubPage = HubPage(rawValue: UserDefaults.standard.string(forKey: "hub.last-page") ?? "")
+        .flatMap { $0 == .crewRoom ? .crewHome : $0 } ?? .crewHome {
+        didSet {
+            if page.isSettings { lastSettings = page } else { lastContent = page }
+            UserDefaults.standard.set(page.rawValue, forKey: "hub.last-page")
+        }
     }
+    /// The Crew shown on the crewRoom page.
+    @Published var crewID: UUID?
     /// Where the Settings menu's back arrow returns, and where its button opens.
     private(set) var lastContent: HubPage = .dictation
     private(set) var lastSettings: HubPage = .app
@@ -335,6 +349,8 @@ struct FlowHubView: View {
 
     @ViewBuilder private var page: some View {
         switch router.page {
+        case .crewHome:   HubCrewHomePage(router: router)
+        case .crewRoom:   HubCrewRoomPage(router: router)
         case .dictation:  HubHomePage(router: router)
         case .notes:      HubNotesPage()
         case .insights:   HubInsightsPage()
@@ -480,6 +496,9 @@ private struct HubSidebar: View {
                         HubSidebarItem(page: page, selected: router.page == page) { router.page = page }
                             .modifier(HubSidebarReveal(open: open.wrappedValue == section.id, index: i, count: section.pages.count))
                     }
+                    if section.id == "crew" {
+                        CrewSidebarRows(router: router)
+                    }
                 }
             }
         }
@@ -516,6 +535,7 @@ private struct HubSidebarSection: Identifiable {
 
     static var all: [HubSidebarSection] {
         var list = [
+            HubSidebarSection(id: "crew", title: "Crew", pages: HubPage.crewPages),
             HubSidebarSection(id: "flow", title: "Flow", pages: HubPage.flowPages),
             HubSidebarSection(id: "mail", title: "Mail", pages: HubPage.mailPages),
         ]

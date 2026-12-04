@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         NoteTaker.shared.shutdown()
+        // Crew's agents never outlive Bobi.
+        CrewStore.shared.shutdown()
         // A dictation still listening never leaves the Mac muted.
         SystemMute.shared.releaseNow()
         // The GOWA gateway Bobi started never outlives it.

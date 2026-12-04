@@ -260,6 +260,8 @@ struct HubHeroTheme {
             HubBobiSpec(color: color, size: size, outfit: outfit, state: state, roams: roams, start: start)
         }
         switch page {
+        case .crewHome, .crewRoom:
+            return .init(color: Color(hex: "#2DD4BF"), cast: [m("#2DD4BF", 60, 0.15, outfit: .crown), m("#D97757", 50, 0.55), m("#8AB4F8", 46, 0.9)])
         case .dictation:
             return .init(color: Color(hex: "#FB923C"), cast: [m("#F5F6F8", 66, 0.2), m("#FB923C", 52, 0.65), m("#F472B6", 44, 0.95, outfit: .bow)])
         case .notes:
