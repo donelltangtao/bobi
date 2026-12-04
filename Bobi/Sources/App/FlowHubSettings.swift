@@ -424,15 +424,83 @@ struct HubKeyCap: View {
     }
 }
 
-/// How the voice becomes text: Bobi's own models (Paraformer for Chinese, Parakeet for European
-/// languages) once downloaded, or the Mac's recognizer; then where the models come from and live.
+/// How the voice becomes text. First the language you speak, which picks the model (Paraformer
+/// for Mandarin, Parakeet for English and 24 European languages, the Mac's recognizer for the
+/// others) and offers its download; then, under Advanced, the engines and where models come from.
 struct HubRecognitionSettings: View {
     @Binding var language: String
     @ObservedObject private var store = FlowStore.shared
     @ObservedObject private var parakeet = Parakeet.shared
     @ObservedObject private var paraformer = Paraformer.shared
+    @State private var offer: FlowEngine?
+    @State private var advanced = false
 
     var body: some View {
+        HubRow(title: String(localized: "speech.language")) {
+            Picker("", selection: Binding(get: { store.speechLanguage }, set: { code in choose(code) })) {
+                ForEach(SpeechLanguage.choices, id: \.self) { code in
+                    Text(SpeechLanguage.name(code)).tag(code)
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
+        HubDivider()
+        modelRow
+        if store.engine != .apple && !store.engine.isReady {
+            Text("hub.engine.fallback")
+                .font(.system(size: 12))
+                .foregroundColor(HubTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        HubDivider()
+        DisclosureGroup(isExpanded: $advanced) {
+            VStack(alignment: .leading, spacing: 14) {
+                engines
+                HubDivider()
+                HubModelSourceSettings()
+            }
+            .padding(.top, 12)
+        } label: {
+            Text("speech.advanced")
+                .font(.system(size: 13.5, weight: .medium))
+                .contentShape(Rectangle())
+                .onTapGesture { withAnimation { advanced.toggle() } }
+        }
+        .alert(offerTitle, isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil } })) {
+            Button(String(localized: "speech.download.now")) {
+                if let offer { download(offer) }
+                offer = nil
+            }
+            Button(String(localized: "speech.download.later"), role: .cancel) { offer = nil }
+        } message: {
+            Text("speech.download.message")
+        }
+    }
+
+    /// The model the language takes, and its state.
+    @ViewBuilder private var modelRow: some View {
+        switch store.engine {
+        case .paraformer:
+            HubRow(title: String(localized: "hub.engine.paraformer"),
+                   detail: String(localized: "speech.model.paraformer")) {
+                HubModelStatus(state: paraformer.state, download: paraformer.download, remove: paraformer.remove)
+            }
+        case .parakeet:
+            HubRow(title: String(localized: "hub.engine.parakeet"),
+                   detail: String(localized: "speech.model.parakeet")) {
+                HubModelStatus(state: parakeet.state, download: parakeet.download, remove: parakeet.remove)
+            }
+        case .apple:
+            HubRow(title: String(localized: "hub.settings.engine-apple"),
+                   detail: String(localized: "speech.model.apple")) {
+                EmptyView()
+            }
+        }
+    }
+
+    /// Every engine, to choose one by hand.
+    @ViewBuilder private var engines: some View {
         HubEngineRow(selected: store.engine == .paraformer,
                      title: String(localized: "hub.engine.paraformer"),
                      detail: String(localized: "hub.engine.paraformer-detail")) {
@@ -468,14 +536,30 @@ struct HubRecognitionSettings: View {
                 .labelsHidden()
                 .fixedSize()
             }
-        } else if !store.engine.isReady {
-            Text("hub.engine.fallback")
-                .font(.system(size: 12))
-                .foregroundColor(HubTheme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        HubDivider()
-        HubModelSourceSettings()
+    }
+
+    private var offerTitle: String {
+        let mb = offer.map(SpeechLanguage.downloadMB) ?? 0
+        return String(format: String(localized: "speech.download.title %lld"), mb)
+    }
+
+    /// A language is picked: its model, and an offer to download it when it isn't there yet.
+    private func choose(_ code: String) {
+        store.speechLanguage = code
+        let model = SpeechLanguage.model(for: code)
+        if model != .apple, !model.isReady, !isDownloading(model) { offer = model }
+    }
+
+    private func isDownloading(_ model: FlowEngine) -> Bool {
+        let state = model == .paraformer ? paraformer.state : parakeet.state
+        if case .downloading = state { return true }
+        if case .unsupported = state { return true }
+        return false
+    }
+
+    private func download(_ model: FlowEngine) {
+        if model == .paraformer { paraformer.download() } else if model == .parakeet { parakeet.download() }
     }
 }
 

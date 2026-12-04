@@ -316,12 +316,12 @@ final class NoteTaker: ObservableObject {
         FileManager.default.fileExists(atPath: Self.folder(for: id).appendingPathComponent("mic.wav").path)
     }
 
-    /// The model that writes the notes: Paraformer when dictation uses it, or on a Chinese Mac
-    /// that dictates with the Mac's recognizer; Parakeet otherwise.
+    /// The model that writes the notes: the one dictation uses, or, when dictation uses the
+    /// Mac's recognizer, Paraformer for Mandarin and Parakeet otherwise.
     static var speechModel: FlowEngine {
         let engine = FlowStore.shared.engine
         if engine != .apple { return engine }
-        return FlowEngine.defaultForThisMac == .paraformer ? .paraformer : .parakeet
+        return SpeechLanguage.model(for: SpeechLanguage.current) == .paraformer ? .paraformer : .parakeet
     }
 
     /// The notes' model: its download state, and Download.

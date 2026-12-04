@@ -109,6 +109,7 @@
 		777FD0308E45A518F6B75C06 /* VoiceQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D2C8A725A32F17A72C97FD /* VoiceQuery.swift */; };
 		79EC19EB445C901C13A578DA /* FlowHubMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E9C7958D9D58FCF81081BF /* FlowHubMemory.swift */; };
 		7BAF7E4C7D98CEF5C4D39B54 /* IslandScreenGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC1D4021910FD755E8A67F6 /* IslandScreenGeometry.swift */; };
+		7BBBC724D61D8BED375020F6 /* SpeechLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0A6DF0E5CA8855AFDA70A8 /* SpeechLanguage.swift */; };
 		7C9EB7919E8D88B7988558AB /* GreetingCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 431D065617BBA2B98DE069F4 /* GreetingCanvasView.swift */; };
 		7D41D345E517FCE49FF5D851 /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0DF108BF983AC26D69468B /* WhatsNew.swift */; };
 		7DAE57A42396655F58B39869 /* NoteAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F39E4E9ECF2CB280691393 /* NoteAudio.swift */; };
@@ -278,6 +279,7 @@
 		3BE63F9BF9F44EA1FC44E1E5 /* IslandWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandWindowController.swift; sourceTree = "<group>"; };
 		3C2AC3365F92A8BC9A4B0DF1 /* BobiActivityState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobiActivityState.swift; sourceTree = "<group>"; };
 		3C793260B7C649E7019CCB77 /* UserIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserIdentity.swift; sourceTree = "<group>"; };
+		3F0A6DF0E5CA8855AFDA70A8 /* SpeechLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechLanguage.swift; sourceTree = "<group>"; };
 		4186B65DCEAF8AD1278CA766 /* WhatsAppModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppModels.swift; sourceTree = "<group>"; };
 		42391F2EF1BD3ACF148F8C1E /* IslandViewContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandViewContent.swift; sourceTree = "<group>"; };
 		42B6572E0CCE379A7D73BBF9 /* CornerIsland.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CornerIsland.swift; sourceTree = "<group>"; };
@@ -693,6 +695,7 @@
 				16C3304AA2F1B485EA1EE559 /* ShortcutLogic.swift */,
 				6AEBF3B97D04025C9E43B8ED /* ShortcutsSettingsView.swift */,
 				8CEF0548ECEDC7DBA122B706 /* SoundEngine.swift */,
+				3F0A6DF0E5CA8855AFDA70A8 /* SpeechLanguage.swift */,
 				8C84513188BD12FD3390B446 /* SpotifyController.swift */,
 				1322CEF7451F3DC27F0FCD73 /* SpotifyViews.swift */,
 				3294BA8E0600016DA4C664F6 /* StripePoller.swift */,
@@ -988,6 +991,7 @@
 				C5F70A275226072F3A4E16E1 /* ShortcutLogic.swift in Sources */,
 				D7707F5999DA354A05078E65 /* ShortcutsSettingsView.swift in Sources */,
 				748C8F98C939F5ADE850DB76 /* SoundEngine.swift in Sources */,
+				7BBBC724D61D8BED375020F6 /* SpeechLanguage.swift in Sources */,
 				EDA870DED9F846DACFACC419 /* SpotifyController.swift in Sources */,
 				DF9794998886C68D7A68C4B3 /* SpotifyViews.swift in Sources */,
 				471EE519EF74537FA7F169CC /* SpotterGeneration.swift in Sources */,

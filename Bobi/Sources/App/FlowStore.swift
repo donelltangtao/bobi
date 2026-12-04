@@ -114,6 +114,17 @@ final class FlowStore: ObservableObject {
     }
 
     static let engineKey = "flowEngine"
+
+    /// The language you speak ("zh", "en", "ja"…): it picks the model (SpeechLanguage), and the
+    /// Mac recognizer's language when that is the one.
+    @Published var speechLanguage: String = SpeechLanguage.current {
+        didSet {
+            UserDefaults.standard.set(speechLanguage, forKey: SpeechLanguage.key)
+            let model = SpeechLanguage.model(for: speechLanguage)
+            if model == .apple { UserDefaults.standard.set(speechLanguage, forKey: MacDictation.languageKey) }
+            engine = model
+        }
+    }
     static let keepDaysKey = "flowKeepDays"
     static let cleanupKey = "flowCleanup"
     static let promptModeKey = "flowPromptMode"

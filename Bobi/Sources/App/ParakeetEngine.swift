@@ -31,11 +31,7 @@ enum FlowEngine: String, CaseIterable, Identifiable {
     /// is one it knows, else the Mac's recognizer. Until its model is downloaded, the Mac's
     /// recognizer listens instead.
     nonisolated static var defaultForThisMac: FlowEngine {
-        let first = (CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication,
-                                            kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String])?.first
-            ?? Locale.preferredLanguages.first ?? "en"
-        if Locale(identifier: first).language.languageCode?.identifier == "zh" { return .paraformer }
-        return parakeetSpeaks(first) ? .parakeet : .apple
+        SpeechLanguage.model(for: SpeechLanguage.current)
     }
 
     /// Bobi's own model is downloaded (the Mac's recognizer always is).
